@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LiquidGUI
+GenericName=Liquid template editor
+Comment=Edit JSON data and Liquid templates with live rendered output
+Exec=liquid-gui %F
+Icon=liquid-gui
+Terminal=false
+Categories=Development;Utility;TextEditor;
+Keywords=liquid;template;json;editor;render;fluid;shopify;
+MimeType=text/x-liquid;application/json;text/plain;
+StartupWMClass=LiquidGUI

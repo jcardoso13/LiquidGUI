@@ -1,0 +1,15 @@
+# Rust build artifacts
+/target/
+**/target/
+
+# Packaging output
+/dist/
+/packaging/build/
+
+# Secrets / local config
+.env
+.env.*
+
+# Editor / OS
+.DS_Store
+*.swp

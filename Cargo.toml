@@ -1,0 +1,24 @@
+[package]
+name = "liquid-gui"
+version = "0.2.0"
+edition = "2021"
+description = "LiquidGUI — a desktop workbench for the Liquid template language, powered by LiquidRust"
+license = "MIT"
+
+[[bin]]
+name = "liquid-gui"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.36", features = ["persistence"] }
+egui = "0.36"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+liquid-rust = { path = "../LiquidRust" }
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+opt-level = 2
+lto = "thin"
