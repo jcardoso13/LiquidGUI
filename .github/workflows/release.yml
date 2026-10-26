@@ -17,6 +17,8 @@ jobs:
   build:
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
+    env:
+      LIQUIDRUST_REF: 7b3aae012ea56fa3255a57d2a482512a1e61c841
     strategy:
       fail-fast: false
       matrix:
@@ -47,13 +49,22 @@ jobs:
         with:
           path: LiquidGUI
 
-      - name: Prepare private Windows SSH directory
+      - name: Check out LiquidRust on Windows with protected SSH key
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          SSH_TEMP_DIR: ${{ runner.temp }}/liquidrust-ssh
+          LIQUIDRUST_SSH_KEY: ${{ secrets.LIQUIDRUST_SSH_KEY }}
         run: |
-          $keyDirectory = New-Item -ItemType Directory -Path $env:SSH_TEMP_DIR -ErrorAction Stop
+          $ErrorActionPreference = 'Stop'
+          $keyDirectory = Join-Path $env:RUNNER_TEMP ("liquidrust-ssh-" + [guid]::NewGuid())
+          $keyPath = Join-Path $keyDirectory 'id_ed25519'
+          $knownHostsPath = Join-Path $keyDirectory 'known_hosts'
+          $sshDirectory = Join-Path $env:WINDIR 'System32/OpenSSH'
+          $sshPath = Join-Path $sshDirectory 'ssh.exe'
+          if (-not (Test-Path -LiteralPath $sshPath)) {
+            throw 'Windows OpenSSH is required for the LiquidRust checkout'
+          }
+          New-Item -ItemType Directory -Path $keyDirectory | Out-Null
           $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
           $acl = [System.Security.AccessControl.DirectorySecurity]::new()
           $acl.SetOwner($identity)
@@ -66,15 +77,52 @@ jobs:
             [System.Security.AccessControl.AccessControlType]::Allow
           )
           $acl.AddAccessRule($rule)
-          Set-Acl -LiteralPath $keyDirectory.FullName -AclObject $acl -ErrorAction Stop
+          $previousSshCommand = $env:GIT_SSH_COMMAND
+          try {
+            Set-Acl -LiteralPath $keyDirectory -AclObject $acl
+            [System.IO.File]::WriteAllText($keyPath, $env:LIQUIDRUST_SSH_KEY.Trim() + "`n")
+            $fileAcl = [System.Security.AccessControl.FileSecurity]::new()
+            $fileAcl.SetOwner($identity)
+            $fileAcl.SetAccessRuleProtection($true, $false)
+            $fileAcl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new(
+              $identity,
+              [System.Security.AccessControl.FileSystemRights]::FullControl,
+              [System.Security.AccessControl.AccessControlType]::Allow
+            ))
+            Set-Acl -LiteralPath $keyPath -AclObject $fileAcl
+            & (Join-Path $sshDirectory 'ssh-keygen.exe') -y -f $keyPath | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Windows OpenSSH rejected the deploy key or its permissions' }
 
-      - name: Check out LiquidRust sibling dependency
+            $metadata = Invoke-RestMethod -Uri 'https://api.github.com/meta'
+            if (-not $metadata.ssh_keys) { throw 'GitHub did not return SSH host keys' }
+            $knownHosts = ($metadata.ssh_keys | ForEach-Object { "github.com $_" }) -join "`n"
+            [System.IO.File]::WriteAllText($knownHostsPath, $knownHosts + "`n")
+            $env:GIT_SSH_COMMAND = ('"{0}" -i "{1}" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile={2}"' -f $sshPath, $keyPath, $knownHostsPath).Replace('\', '/')
+            $repository = Join-Path $env:GITHUB_WORKSPACE 'LiquidRust'
+            git init $repository
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to initialize the LiquidRust checkout' }
+            git -C $repository fetch --no-tags --depth=1 git@github.com:jcardoso13/LiquidRust.git $env:LIQUIDRUST_REF
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to fetch the pinned LiquidRust commit' }
+            git -C $repository checkout --detach FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to check out the pinned LiquidRust commit' }
+            $actualRef = git -C $repository rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $actualRef -ne $env:LIQUIDRUST_REF) {
+              throw 'LiquidRust checkout does not match the pinned commit'
+            }
+          } finally {
+            $env:GIT_SSH_COMMAND = $previousSshCommand
+            foreach ($file in @($keyPath, $knownHostsPath)) {
+              if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+            }
+            Remove-Item -LiteralPath $keyDirectory
+          }
+
+      - name: Check out LiquidRust on Linux
+        if: runner.os == 'Linux'
         uses: actions/checkout@v4
-        env:
-          RUNNER_TEMP: ${{ runner.os == 'Windows' && format('{0}/liquidrust-ssh', runner.temp) || runner.temp }}
         with:
           repository: jcardoso13/LiquidRust
-          ref: 7b3aae012ea56fa3255a57d2a482512a1e61c841
+          ref: ${{ env.LIQUIDRUST_REF }}
           path: LiquidRust
           ssh-key: ${{ secrets.LIQUIDRUST_SSH_KEY }}
           persist-credentials: false

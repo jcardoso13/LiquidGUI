@@ -102,16 +102,19 @@ The [release workflow](.github/workflows/release.yml) tests and builds native
 ARM64 packages for Windows (`.exe`, not an installer, built on `windows-11-arm`)
 and Linux (`.deb`, built on `ubuntu-22.04-arm`). It checks out LiquidRust
 alongside LiquidGUI at a pinned commit;
-update that workflow's LiquidRust `ref` when upgrading the engine dependency.
+update that workflow's `LIQUIDRUST_REF` when upgrading the engine dependency.
 
 ### Private LiquidRust dependency
 
 LiquidRust is private. The default `GITHUB_TOKEN` is scoped to LiquidGUI and
 cannot check out a different private repository.
 
-On Windows, the workflow creates a dedicated temporary SSH directory with
-access restricted to the runner account, so OpenSSH accepts checkout's
-temporary private key. The shared runner temporary directory is not modified.
+On Windows, the workflow fetches the pinned dependency with Windows OpenSSH.
+It restricts both the temporary directory and the private key file to the
+runner account, validates that OpenSSH accepts the key, and removes the key
+after checkout. GitHub host keys are obtained over HTTPS from GitHub's metadata
+API, and strict SSH host verification remains enabled. Linux uses
+`actions/checkout`. The shared runner temporary directory is not modified.
 
 Before running the workflow:
 
