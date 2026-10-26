@@ -99,9 +99,32 @@ Set `LIQUIDGUI_NATIVE_GL=1` to opt out and use the native graphics environment.
 ## GitHub releases
 
 The [release workflow](.github/workflows/release.yml) tests and builds native
-x64 packages for Windows (`.exe`, not an installer) and Linux (`.deb`, built on
-Ubuntu 22.04). It checks out LiquidRust alongside LiquidGUI at a pinned commit;
+ARM64 packages for Windows (`.exe`, not an installer, built on `windows-11-arm`)
+and Linux (`.deb`, built on `ubuntu-22.04-arm`). It checks out LiquidRust
+alongside LiquidGUI at a pinned commit;
 update that workflow's LiquidRust `ref` when upgrading the engine dependency.
+
+### Private LiquidRust dependency
+
+LiquidRust is private. The default `GITHUB_TOKEN` is scoped to LiquidGUI and
+cannot check out a different private repository.
+
+Before running the workflow:
+
+1. Generate a dedicated SSH key pair and add its public key under
+   **LiquidRust > Settings > Deploy keys**. Leave **Allow write access**
+   unchecked so the key can only read LiquidRust.
+2. In **LiquidGUI > Settings > Secrets and variables > Actions**, create a
+   repository secret named **`LIQUIDRUST_SSH_KEY`** containing the private key.
+3. If the deploy key is revoked, replace the deploy key and secret before the
+   next build. Never commit the private key to the repository.
+
+The workflow fails with an explicit error if the secret is missing. A
+`Repository not found` error during the LiquidRust checkout means the credential
+cannot access that repository (or the repository name is incorrect), not that
+changing the Rust build target will fix authentication.
+
+### Publishing
 
 After committing and pushing the workflow to the **LiquidGUI repository**,
 push a tag matching the version in `Cargo.toml`:

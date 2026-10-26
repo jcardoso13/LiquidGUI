@@ -21,17 +21,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: windows-x64
-            os: windows-2022
+          - platform: windows-arm64
+            os: windows-11-arm
             extension: exe
-          - platform: linux-amd64
-            os: ubuntu-22.04
+          - platform: linux-arm64
+            os: ubuntu-22.04-arm
             extension: deb
     defaults:
       run:
         shell: bash
         working-directory: LiquidGUI
     steps:
+      - name: Verify LiquidRust deploy key is configured
+        working-directory: ${{ github.workspace }}
+        env:
+          LIQUIDRUST_SSH_KEY: ${{ secrets.LIQUIDRUST_SSH_KEY }}
+        run: |
+          if [ -z "$LIQUIDRUST_SSH_KEY" ]; then
+            echo "::error::Add the LIQUIDRUST_SSH_KEY Actions secret containing the private key for a read-only LiquidRust deploy key."
+            exit 1
+          fi
+
       - name: Check out LiquidGUI
         uses: actions/checkout@v4
         with:
@@ -43,9 +53,22 @@ jobs:
           repository: jcardoso13/LiquidRust
           ref: 7b3aae012ea56fa3255a57d2a482512a1e61c841
           path: LiquidRust
+          ssh-key: ${{ secrets.LIQUIDRUST_SSH_KEY }}
+          persist-credentials: false
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify native ARM64 build architecture
+        env:
+          RUNNER_ARCH: ${{ runner.arch }}
+        run: |
+          if [ "$RUNNER_ARCH" != ARM64 ]; then
+            echo "::error::Expected an ARM64 runner, got $RUNNER_ARCH"
+            exit 1
+          fi
+          rustc -vV
+          rustc --print cfg | grep -Fx 'target_arch="aarch64"'
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
@@ -91,12 +114,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           mkdir -p dist
-          cp target/release/liquid-gui.exe "dist/liquid-gui-${VERSION}-windows-x64.exe"
+          cp target/release/liquid-gui.exe "dist/liquid-gui-${VERSION}-windows-arm64.exe"
 
       - name: Package Debian release
         if: runner.os == 'Linux'
         run: |
           sh packaging/build-deb.sh
+          test "$(dpkg-deb --field dist/*.deb Architecture)" = arm64
           dpkg-deb --info dist/*.deb
           dpkg-deb --contents dist/*.deb
 
