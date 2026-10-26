@@ -1,6 +1,6 @@
 [package]
 name = "liquid-gui"
-version = "0.3.0"
+version = "0.3.4"
 edition = "2021"
 description = "LiquidGUI — a desktop workbench for the Liquid template language, powered by LiquidRust"
 license = "MIT"
