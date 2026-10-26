@@ -109,6 +109,10 @@ update that workflow's LiquidRust `ref` when upgrading the engine dependency.
 LiquidRust is private. The default `GITHUB_TOKEN` is scoped to LiquidGUI and
 cannot check out a different private repository.
 
+On Windows, the workflow creates a dedicated temporary SSH directory with
+access restricted to the runner account, so OpenSSH accepts checkout's
+temporary private key. The shared runner temporary directory is not modified.
+
 Before running the workflow:
 
 1. Generate a dedicated SSH key pair and add its public key under
@@ -126,12 +130,20 @@ changing the Rust build target will fix authentication.
 
 ### Publishing
 
-After committing and pushing the workflow to the **LiquidGUI repository**,
-push a tag matching the version in `Cargo.toml`:
+Before each release, update the version in `Cargo.toml`, refresh the root
+package's lockfile entry, and run the same locked tests as CI:
 
 ```shell
-git tag liquidgui-v0.3.0
-git push origin liquidgui-v0.3.0
+cargo update --package liquid-gui --offline
+cargo test --locked
+```
+
+Commit and push both `Cargo.toml` and `Cargo.lock` to the **LiquidGUI repository**
+before pushing a matching tag (for example, for version `0.3.4`):
+
+```shell
+git tag liquidgui-v0.3.4
+git push origin liquidgui-v0.3.4
 ```
 
 Once both builds pass, the workflow creates a GitHub release with both packages
