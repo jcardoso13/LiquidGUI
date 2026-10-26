@@ -28,10 +28,7 @@ impl FileFilter {
             return true;
         }
         match path.extension().and_then(|e| e.to_str()) {
-            Some(ext) => self
-                .exts
-                .iter()
-                .any(|e| e.eq_ignore_ascii_case(ext)),
+            Some(ext) => self.exts.iter().any(|e| e.eq_ignore_ascii_case(ext)),
             None => false,
         }
     }
@@ -137,8 +134,8 @@ impl FileDialog {
                 Frame::new()
                     .fill(pal.panel)
                     .stroke(egui::Stroke::new(1.0, pal.border))
-                    .corner_radius(12.0)
-                    .inner_margin(egui::Margin::same(18))
+                    .corner_radius(28.0)
+                    .inner_margin(egui::Margin::same(24))
                     .shadow(egui::Shadow::NONE),
             )
             .show(ctx, |ui| {
@@ -146,16 +143,9 @@ impl FileDialog {
 
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(&self.title).strong().size(17.0));
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            ui.label(
-                                RichText::new(self.filter.label())
-                                    .small()
-                                    .color(pal.dim),
-                            );
-                        },
-                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new(self.filter.label()).small().color(pal.dim));
+                    });
                 });
                 ui.add_space(6.0);
 
@@ -181,9 +171,7 @@ impl FileDialog {
                             .font(egui::TextStyle::Monospace)
                             .hint_text("type a folder path and press Enter"),
                     );
-                    if response.lost_focus()
-                        && ui.input(|i| i.key_pressed(Key::Enter))
-                    {
+                    if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                         self.navigate(PathBuf::from(expand_tilde(&self.dir_input)));
                     }
                 });
@@ -199,8 +187,8 @@ impl FileDialog {
                 egui::Frame::new()
                     .fill(pal.editor_bg)
                     .stroke(egui::Stroke::new(1.0, pal.border))
-                    .corner_radius(8.0)
-                    .inner_margin(egui::Margin::same(6))
+                    .corner_radius(12.0)
+                    .inner_margin(egui::Margin::same(8))
                     .show(ui, |ui| {
                         egui::ScrollArea::vertical()
                             .id_salt("file_list")
@@ -209,15 +197,13 @@ impl FileDialog {
                             .show(ui, |ui| {
                                 let mut open_dir: Option<PathBuf> = None;
                                 for entry in &self.entries {
-                                    let is_selected =
-                                        self.selected.as_ref() == Some(&entry.path);
+                                    let is_selected = self.selected.as_ref() == Some(&entry.path);
                                     let text = if entry.is_dir {
                                         RichText::new(format!("▸ {}", entry.name))
                                             .color(pal.accent)
                                             .strong()
                                     } else {
-                                        RichText::new(format!("  {}", entry.name))
-                                            .color(pal.text)
+                                        RichText::new(format!("  {}", entry.name)).color(pal.text)
                                     };
                                     let response = ui.selectable_label(is_selected, text);
                                     if response.clicked() {
@@ -240,9 +226,7 @@ impl FileDialog {
                                 }
                                 if self.entries.is_empty() {
                                     ui.label(
-                                        RichText::new("(empty folder)")
-                                            .color(pal.faint)
-                                            .italics(),
+                                        RichText::new("(empty folder)").color(pal.faint).italics(),
                                     );
                                 }
                             });
@@ -261,9 +245,7 @@ impl FileDialog {
                                 .hint_text("output-name.txt")
                                 .desired_width(f32::INFINITY),
                         );
-                        if response.lost_focus()
-                            && ui.input(|i| i.key_pressed(Key::Enter))
-                        {
+                        if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                             self.try_accept();
                         }
                     });
@@ -277,10 +259,7 @@ impl FileDialog {
 
                 if self.confirm_overwrite {
                     ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new("File exists — overwrite it?")
-                                .color(pal.warning),
-                        );
+                        ui.label(RichText::new("File exists — overwrite it?").color(pal.warning));
                         if ui.button("Yes, overwrite").clicked() {
                             let path = self.current_target();
                             outcome = DialogOutcome::Accepted(path);
@@ -294,23 +273,37 @@ impl FileDialog {
 
                 // ---- action row ---------------------------------------
                 ui.horizontal(|ui| {
-                    let accept_label =
-                        if self.mode == DialogMode::Save { "Save" } else { "Open" };
-                    if ui.button("Cancel").clicked() {
+                    let accept_label = if self.mode == DialogMode::Save {
+                        "Save"
+                    } else {
+                        "Open"
+                    };
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new("Cancel").color(pal.accent))
+                                .fill(egui::Color32::TRANSPARENT)
+                                .stroke(egui::Stroke::NONE)
+                                .corner_radius(20.0)
+                                .min_size(egui::vec2(80.0, 40.0)),
+                        )
+                        .clicked()
+                    {
                         outcome = DialogOutcome::Cancelled;
                     }
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            let accept = ui.add(
-                                egui::Button::new(accept_label)
-                                    .min_size(egui::vec2(90.0, 0.0)),
-                            );
-                            if accept.clicked() {
-                                self.try_accept();
-                            }
-                        },
-                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let accept = ui.add(
+                            egui::Button::new(
+                                RichText::new(accept_label).color(pal.on_accent).strong(),
+                            )
+                            .fill(pal.accent)
+                            .stroke(egui::Stroke::NONE)
+                            .corner_radius(20.0)
+                            .min_size(egui::vec2(90.0, 40.0)),
+                        );
+                        if accept.clicked() {
+                            self.try_accept();
+                        }
+                    });
                 });
             });
 
@@ -318,8 +311,7 @@ impl FileDialog {
         if let Some(path) = self.pending_accept.take() {
             outcome = DialogOutcome::Accepted(path);
         } else if matches!(outcome, DialogOutcome::Pending)
-            && (response.backdrop_response.clicked()
-                || ctx.input(|i| i.key_pressed(Key::Escape)))
+            && (response.backdrop_response.clicked() || ctx.input(|i| i.key_pressed(Key::Escape)))
         {
             outcome = DialogOutcome::Cancelled;
         }
@@ -405,9 +397,7 @@ impl FileDialog {
                 files.push(item);
             }
         }
-        let by_name = |a: &Entry, b: &Entry| {
-            a.name.to_lowercase().cmp(&b.name.to_lowercase())
-        };
+        let by_name = |a: &Entry, b: &Entry| a.name.to_lowercase().cmp(&b.name.to_lowercase());
         dirs.sort_by(by_name);
         files.sort_by(by_name);
         self.entries = dirs;

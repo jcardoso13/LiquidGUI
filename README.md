@@ -26,6 +26,9 @@ input becomes a variable, and the whole document is available as `data`.
 
 ## Features
 
+* **Material 3 interface** — baseline light and dark color schemes, tonal
+  surfaces, pill-shaped actions, navigation tabs, switches and a responsive
+  three-step workspace
 * **Input JSON editor** — syntax-highlighted JSON, live validity summary
   (`✓ 3 top-level keys: page, customer, orders`), one-click formatting
 * **Template editor** — syntax highlighting for Liquid tags, outputs, filters,
@@ -76,7 +79,7 @@ Build the `.deb`:
 then install it (needs sudo):
 
 ```shell
-sudo dpkg -i dist/liquid-gui_0.1.0-1_arm64.deb
+sudo dpkg -i dist/liquid-gui_0.3.0-1_arm64.deb
 ```
 
 After installation:
@@ -88,11 +91,34 @@ After installation:
   small launcher that falls back to Mesa software rendering under WSL
   (opt out with `LIQUIDGUI_NATIVE_GL=1`)
 
-Requires Rust 1.80+ to build and a working OpenGL context at runtime
-(software rendering is fine: `LIBGL_ALWAYS_SOFTWARE=1`). On WSL/WSLg run
-with `env -u WAYLAND_DISPLAY LIBGL_ALWAYS_SOFTWARE=1 ./target/release/liquid-gui`
-if the default display setup fails — the packaged launcher handles this
-for you.
+Requires Rust 1.80+ to build and a working OpenGL context at runtime.
+On WSL/WSLg, LiquidGUI automatically selects X11 and Mesa's llvmpipe software
+renderer before creating the window, avoiding broken virtualized EGL drivers.
+Set `LIQUIDGUI_NATIVE_GL=1` to opt out and use the native graphics environment.
+
+## GitHub releases
+
+The [release workflow](.github/workflows/release.yml) tests and builds native
+x64 packages for Windows (`.exe`, not an installer) and Linux (`.deb`, built on
+Ubuntu 22.04). It checks out LiquidRust alongside LiquidGUI at a pinned commit;
+update that workflow's LiquidRust `ref` when upgrading the engine dependency.
+
+After committing and pushing the workflow to the **LiquidGUI repository**,
+push a tag matching the version in `Cargo.toml`:
+
+```shell
+git tag liquidgui-v0.3.0
+git push origin liquidgui-v0.3.0
+```
+
+Once both builds pass, the workflow creates a GitHub release with both packages
+attached. The tag must match the package version. Use a new version/tag for
+each release.
+
+You can also use **Actions > LiquidGUI release > Run workflow** to test the
+builds and download their artifacts without publishing a release (select a
+branch rather than a release tag). The workflow must be on the default branch
+for the manual trigger to appear.
 
 ## Keyboard shortcuts
 

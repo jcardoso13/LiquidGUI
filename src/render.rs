@@ -80,6 +80,7 @@ pub fn render(
         allow_parentheses: settings.allow_parentheses,
         allow_liquid_tag: settings.allow_liquid_tag,
         allow_trailing_question_mark: settings.allow_trailing_question_mark,
+        ..ParserOptions::default()
     };
     let template = match Template::parse_with(template_src, parser_options) {
         Ok(t) => t,
@@ -126,7 +127,11 @@ pub fn render(
 
     let elapsed = start.elapsed();
     match result {
-        Ok(Ok(output)) => RenderOutcome { output, error: None, elapsed },
+        Ok(Ok(output)) => RenderOutcome {
+            output,
+            error: None,
+            elapsed,
+        },
         Ok(Err(e)) => RenderOutcome {
             output: String::new(),
             error: Some(RenderError {
@@ -164,11 +169,7 @@ pub fn json_summary(json_src: &str) -> Result<String, String> {
             "{} top-level key{}: {}",
             map.len(),
             if map.len() == 1 { "" } else { "s" },
-            map.keys()
-                .take(8)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(", ")
+            map.keys().take(8).cloned().collect::<Vec<_>>().join(", ")
         )),
         Ok(_) => Ok("valid JSON (scalar or array — exposed as `data`)".to_string()),
         Err(e) => Err(format!("{e}")),
@@ -191,7 +192,11 @@ mod tests {
             "unexpected output:\n{}",
             outcome.output
         );
-        assert!(outcome.output.contains("Spent in total: 393.9 EUR"), "output:\n{}", outcome.output);
+        assert!(
+            outcome.output.contains("Spent in total: 393.9 EUR"),
+            "output:\n{}",
+            outcome.output
+        );
     }
 
     #[test]
@@ -226,13 +231,11 @@ mod tests {
 
     #[test]
     fn extra_filters_can_be_disabled() {
-        let settings = Settings { extra_filters: false, ..Settings::default() };
-        let outcome = render(
-            r#"{{ "ab" | padleft: 5, "*" }}"#,
-            "{}",
-            &settings,
-            None,
-        );
+        let settings = Settings {
+            extra_filters: false,
+            ..Settings::default()
+        };
+        let outcome = render(r#"{{ "ab" | padleft: 5, "*" }}"#, "{}", &settings, None);
         let error = outcome.error.as_ref().map(|e| e.message.clone());
         assert_eq!(error, None);
         // With the set disabled the filter is unknown and the input passes
@@ -243,7 +246,9 @@ mod tests {
     #[test]
     fn sample_descriptions_are_set() {
         for sample in std::iter::once(&WELCOME).chain([SAMPLES].into_iter().flatten()) {
-            let Sample { name, description, .. } = sample;
+            let Sample {
+                name, description, ..
+            } = sample;
             assert!(!name.is_empty() && !description.is_empty());
         }
     }

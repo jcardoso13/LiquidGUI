@@ -11,7 +11,8 @@
 if [ -z "$LIQUIDGUI_NATIVE_GL" ] && grep -qi microsoft /proc/version 2>/dev/null; then
     unset WAYLAND_DISPLAY
     LIBGL_ALWAYS_SOFTWARE=1
-    export LIBGL_ALWAYS_SOFTWARE
+    GALLIUM_DRIVER=llvmpipe
+    export LIBGL_ALWAYS_SOFTWARE GALLIUM_DRIVER
 fi
 
 exec /usr/lib/liquid-gui/liquid-gui "$@"

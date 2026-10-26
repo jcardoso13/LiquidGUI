@@ -33,15 +33,25 @@ pub struct Editor<'a> {
 
 impl Editor<'_> {
     pub fn show(self, ui: &mut Ui) -> EditorInfo {
-        let Editor { id, text, lang, pal, font, wrap, hint } = self;
+        let Editor {
+            id,
+            text,
+            lang,
+            pal,
+            font,
+            wrap,
+            hint,
+        } = self;
 
-        let line_h =
-            ui.fonts_mut(|f| f.row_height(font)) + ui.spacing().extra_text_line_spacing;
+        let line_h = ui.fonts_mut(|f| f.row_height(font)) + ui.spacing().extra_text_line_spacing;
         let avail_h = ui.available_size_before_wrap().y;
         let rows = (((avail_h - 10.0) / line_h).floor() as usize).max(3);
 
-        ui.style_mut().wrap_mode =
-            Some(if wrap { TextWrapMode::Wrap } else { TextWrapMode::Extend });
+        ui.style_mut().wrap_mode = Some(if wrap {
+            TextWrapMode::Wrap
+        } else {
+            TextWrapMode::Extend
+        });
 
         // In no-wrap mode long lines must extend the scroll area horizontally,
         // so measure the unwrapped galley and give the text a min width.
@@ -55,12 +65,13 @@ impl Editor<'_> {
 
         let pal = pal.clone();
         let font = font.clone();
-        let mut layouter = move |ui: &Ui, string: &dyn TextBuffer, wrap_width: f32| -> Arc<Galley> {
-            let mut job: LayoutJob = highlight(string.as_str(), lang, &pal, &font);
-            job.wrap.max_width = if wrap { wrap_width } else { f32::INFINITY };
-            job.keep_trailing_whitespace = true;
-            ui.fonts_mut(|f| f.layout_job(job))
-        };
+        let mut layouter =
+            move |ui: &Ui, string: &dyn TextBuffer, wrap_width: f32| -> Arc<Galley> {
+                let mut job: LayoutJob = highlight(string.as_str(), lang, &pal, &font);
+                job.wrap.max_width = if wrap { wrap_width } else { f32::INFINITY };
+                job.keep_trailing_whitespace = true;
+                ui.fonts_mut(|f| f.layout_job(job))
+            };
 
         let scroll = if wrap {
             egui::ScrollArea::vertical().id_salt(id)
@@ -80,6 +91,7 @@ impl Editor<'_> {
                     .desired_width(f32::INFINITY)
                     .desired_rows(rows)
                     .hint_text(hint)
+                    .frame(egui::Frame::NONE)
                     .layouter(&mut layouter)
                     .show(ui);
 

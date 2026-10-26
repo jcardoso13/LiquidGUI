@@ -1,6 +1,6 @@
 [package]
 name = "liquid-gui"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "LiquidGUI — a desktop workbench for the Liquid template language, powered by LiquidRust"
 license = "MIT"
@@ -10,7 +10,7 @@ name = "liquid-gui"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "0.36", features = ["persistence"] }
+eframe = { version = "0.36", features = ["persistence", "glow"] }
 egui = "0.36"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

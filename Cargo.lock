@@ -883,6 +883,7 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "egui_glow",
+ "glow",
  "glutin",
  "glutin-winit",
  "image",
@@ -1850,7 +1851,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "liquid-gui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -1868,6 +1869,7 @@ dependencies = [
  "hmac",
  "md-5",
  "rust_decimal",
+ "serde",
  "serde_json",
  "sha1",
  "sha2",

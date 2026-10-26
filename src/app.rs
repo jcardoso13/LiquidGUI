@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{
     self, text::CCursor, text::CCursorRange, text_edit::TextEditState, Color32, Context, FontId,
-    Frame, Id, Key, Layout, Modifiers, RichText, Sense, TextEdit, TextBuffer, Ui, ViewportCommand,
+    Frame, Id, Key, Layout, Modifiers, RichText, Sense, TextBuffer, TextEdit, Ui, ViewportCommand,
 };
 use serde::{Deserialize, Serialize};
 
@@ -322,7 +322,10 @@ impl App {
         self.template_path = None;
         self.input_path = None;
         self.mark_dirty();
-        self.set_status(StatusKind::Info, format!("Loaded example “{}”", sample.name));
+        self.set_status(
+            StatusKind::Info,
+            format!("Loaded example “{}”", sample.name),
+        );
     }
 
     fn open_template_file(&mut self, path: PathBuf) {
@@ -363,7 +366,10 @@ impl App {
         match std::fs::write(path, contents) {
             Ok(()) => {
                 self.add_recent(path.to_path_buf());
-                self.set_status(StatusKind::Success, format!("Saved {what} to {}", path.display()));
+                self.set_status(
+                    StatusKind::Success,
+                    format!("Saved {what} to {}", path.display()),
+                );
             }
             Err(e) => self.set_status(
                 StatusKind::Error,
@@ -410,8 +416,12 @@ impl App {
     // -- rendering --------------------------------------------------------
 
     fn render_now(&mut self) {
-        let outcome =
-            render::render(&self.template, &self.input, &self.settings, self.include_root());
+        let outcome = render::render(
+            &self.template,
+            &self.input,
+            &self.settings,
+            self.include_root(),
+        );
         self.output = outcome.output;
         self.render_error = outcome.error;
         self.render_ms = outcome.elapsed.as_secs_f32() * 1000.0;
@@ -520,7 +530,8 @@ impl App {
             ..Modifiers::COMMAND
         };
 
-        let take = |ui: &mut Ui, mods: Modifiers, key: Key| ui.input_mut(|i| i.consume_key(mods, key));
+        let take =
+            |ui: &mut Ui, mods: Modifiers, key: Key| ui.input_mut(|i| i.consume_key(mods, key));
 
         if take(ui, command_shift, Key::S) {
             self.save_template_as_dialog();
@@ -592,14 +603,14 @@ impl App {
     }
 
     fn open_template_dialog(&mut self) {
-        let dialog =
-            FileDialog::open("Open a template file", template_filter()).with_dir(self.default_dir());
+        let dialog = FileDialog::open("Open a template file", template_filter())
+            .with_dir(self.default_dir());
         self.open_dialog(DialogKind::OpenTemplate, dialog);
     }
 
     fn open_input_dialog(&mut self) {
-        let dialog = FileDialog::open("Open a JSON input file", json_filter())
-            .with_dir(self.default_dir());
+        let dialog =
+            FileDialog::open("Open a JSON input file", json_filter()).with_dir(self.default_dir());
         self.open_dialog(DialogKind::OpenInput, dialog);
     }
 
@@ -622,7 +633,10 @@ impl App {
             .unwrap_or_else(|| "output.txt".into());
         let dialog = FileDialog::save(
             "Save rendered output as…",
-            FileFilter::new("Text / HTML", &["txt", "html", "md", "liquid", "csv", "xml"]),
+            FileFilter::new(
+                "Text / HTML",
+                &["txt", "html", "md", "liquid", "csv", "xml"],
+            ),
             &name,
         )
         .with_dir(self.default_dir());
@@ -638,7 +652,53 @@ impl App {
             .unwrap_or_else(|| PathBuf::from("/"))
     }
 
-    // -- menu bar ---------------------------------------------------------
+    // -- app bar and menus -------------------------------------------------
+
+    fn app_bar(&mut self, ui: &mut Ui, pal: &Palette) {
+        ui.horizontal(|ui| {
+            Frame::new()
+                .fill(pal.accent_soft)
+                .corner_radius(12.0)
+                .inner_margin(egui::Margin::symmetric(10, 8))
+                .show(ui, |ui| {
+                    ui.label(RichText::new("{ }").strong().color(pal.on_accent_soft));
+                });
+            ui.vertical(|ui| {
+                ui.label(RichText::new("LiquidGUI").size(20.0).strong());
+                ui.label(
+                    RichText::new("Liquid template workbench")
+                        .small()
+                        .color(pal.dim),
+                );
+            });
+            ui.add_space(8.0);
+            ui.separator();
+            self.menu_bar(ui);
+
+            ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
+                if filled_button(ui, pal, "▶  Render")
+                    .on_hover_text("Render now (Ctrl+Enter)")
+                    .clicked()
+                {
+                    self.render_now();
+                    self.tab = Tab::Output;
+                    self.set_status(StatusKind::Success, "Rendered successfully");
+                }
+                let theme_label = if self.theme_dark { "☀" } else { "☾" };
+                if text_button(ui, pal, theme_label)
+                    .on_hover_text(if self.theme_dark {
+                        "Switch to light theme"
+                    } else {
+                        "Switch to dark theme"
+                    })
+                    .clicked()
+                {
+                    self.theme_dark = !self.theme_dark;
+                    self.theme_applied = None;
+                }
+            });
+        });
+    }
 
     fn menu_bar(&mut self, ui: &mut Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
@@ -776,8 +836,7 @@ impl App {
                 // no-op; state is used by the editors
             }
             ui.menu_button("Theme", |ui| {
-                let mut changed =
-                    ui.radio_value(&mut self.theme_dark, true, "Dark").changed();
+                let mut changed = ui.radio_value(&mut self.theme_dark, true, "Dark").changed();
                 changed = ui
                     .radio_value(&mut self.theme_dark, false, "Light")
                     .changed()
@@ -835,7 +894,15 @@ impl App {
             ui.add_space(6.0);
             let input_dirty = self.input_dirty();
             let template_dirty = self.template_dirty();
-            if tab_button(ui, pal, "{}", "Input JSON", self.tab == Tab::Input, input_dirty).clicked()
+            if tab_button(
+                ui,
+                pal,
+                "{}",
+                "Input JSON",
+                self.tab == Tab::Input,
+                input_dirty,
+            )
+            .clicked()
             {
                 self.tab = Tab::Input;
                 self.on_tab_selected();
@@ -889,83 +956,102 @@ impl App {
     fn toolbar(&mut self, ui: &mut Ui, pal: &Palette) {
         Frame::new()
             .fill(pal.panel_alt)
-            .corner_radius(8.0)
-            .inner_margin(egui::Margin::symmetric(8, 5))
+            .corner_radius(16.0)
+            .inner_margin(egui::Margin::symmetric(16, 10))
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
+                    let (step, title, subtitle) = match self.tab {
+                        Tab::Input => (
+                            "STEP 1",
+                            "Data model",
+                            "JSON values become Liquid variables",
+                        ),
+                        Tab::Template => ("STEP 2", "Template", "Compose your Liquid document"),
+                        Tab::Output => (
+                            "STEP 3",
+                            "Rendered output",
+                            "Preview the result as you type",
+                        ),
+                    };
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new(step).small().strong().color(pal.accent));
+                        ui.label(RichText::new(title).size(17.0).strong());
+                        ui.label(RichText::new(subtitle).small().color(pal.dim));
+                    });
+                    ui.add_space(12.0);
+                    ui.separator();
                     match self.tab {
-                    Tab::Input => {
-                        if ui.button("Format JSON").clicked() {
-                            self.format_json();
+                        Tab::Input => {
+                            if tonal_button(ui, pal, "Format JSON").clicked() {
+                                self.format_json();
+                            }
+                            if text_button(ui, pal, "Open…").clicked() {
+                                self.open_input_dialog();
+                            }
+                            if text_button(ui, pal, "Save As…").clicked() {
+                                self.save_input_dialog();
+                            }
+                            let summary = match json_summary(&self.input) {
+                                Ok(text) => RichText::new(format!("✓ {text}")).color(pal.success),
+                                Err(text) => RichText::new(format!("✗ {text}")).color(pal.error),
+                            };
+                            let _ = ui.label(summary).on_hover_text("JSON model status");
                         }
-                        if ui.button("Open…").clicked() {
-                            self.open_input_dialog();
+                        Tab::Template => {
+                            if tonal_button(ui, pal, "Insert output")
+                                .on_hover_text("Insert a Liquid output at the cursor")
+                                .clicked()
+                            {
+                                let ctx = ui.ctx().clone();
+                                self.insert_at_cursor(&ctx, "{{  }}", 3);
+                            }
+                            if text_button(ui, pal, "Open…").clicked() {
+                                self.open_template_dialog();
+                            }
+                            if text_button(ui, pal, "Save As…").clicked() {
+                                self.save_template_as_dialog();
+                            }
+                            let root = self
+                                .include_root()
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_else(|| "template folder".into());
+                            let _ = ui
+                                .label(
+                                    RichText::new(format!("Includes: {root}"))
+                                        .color(pal.faint)
+                                        .small(),
+                                )
+                                .on_hover_text("Folder used to resolve include / render tags");
                         }
-                        if ui.button("Save As…").clicked() {
-                            self.save_input_dialog();
+                        Tab::Output => {
+                            if filled_button(ui, pal, "▶  Render").clicked() {
+                                self.render_now();
+                                self.set_status(StatusKind::Success, "Rendered successfully");
+                            }
+                            if tonal_button(ui, pal, "Copy")
+                                .on_hover_text("Copy the rendered output to the clipboard")
+                                .clicked()
+                            {
+                                ui.ctx().copy_text(self.output.clone());
+                                self.set_status(StatusKind::Success, "Output copied to clipboard");
+                            }
+                            if text_button(ui, pal, "Save As…").clicked() {
+                                self.save_output_dialog();
+                            }
+                            let _ = ui.label(
+                                RichText::new(format!(
+                                    "{} characters · {:.2} ms",
+                                    self.output.chars().count(),
+                                    self.render_ms
+                                ))
+                                .color(pal.faint)
+                                .small(),
+                            );
                         }
-                        ui.separator();
-                        let summary = match json_summary(&self.input) {
-                            Ok(text) => RichText::new(format!("✓ {text}")).color(pal.success),
-                            Err(text) => RichText::new(format!("✗ {text}")).color(pal.error),
-                        };
-                        let _ = ui.label(summary).on_hover_text("JSON model status");
                     }
-                    Tab::Template => {
-                        if ui
-                            .button("Insert Snippet")
-                            .on_hover_text("Insert a Liquid construct at the cursor")
-                            .clicked()
-                        {
-                            let ctx = ui.ctx().clone();
-                            self.insert_at_cursor(&ctx, "{{  }}", 3);
-                        }
-                        if ui.button("Open…").clicked() {
-                            self.open_template_dialog();
-                        }
-                        if ui.button("Save As…").clicked() {
-                            self.save_template_as_dialog();
-                        }
-                        ui.separator();
-                        let root = self
-                            .include_root()
-                            .map(|p| p.display().to_string())
-                            .unwrap_or_else(|| "—".into());
-                        let _ = ui
-                            .label(RichText::new(format!("include root: {root}")).color(pal.faint).small())
-                            .on_hover_text("Folder used to resolve include / render tags");
-                    }
-                    Tab::Output => {
-                        if ui
-                            .button("Copy")
-                            .on_hover_text("Copy the rendered output to the clipboard")
-                            .clicked()
-                        {
-                            ui.ctx().copy_text(self.output.clone());
-                            self.set_status(StatusKind::Success, "Output copied to clipboard");
-                        }
-                        if ui.button("Save As…").clicked() {
-                            self.save_output_dialog();
-                        }
-                        if ui.button("Render Now").clicked() {
-                            self.render_now();
-                            self.set_status(StatusKind::Success, "Rendered");
-                        }
-                        ui.separator();
-                        let _ = ui.label(
-                            RichText::new(format!(
-                                "{} characters · {:.2} ms",
-                                self.output.chars().count(),
-                                self.render_ms
-                            ))
-                            .color(pal.faint)
-                            .small(),
-                        );
-                    }
-                }
                 });
             });
-        ui.add_space(6.0);
+        ui.add_space(12.0);
     }
 
     // -- editors ----------------------------------------------------------
@@ -974,72 +1060,82 @@ impl App {
         self.toolbar(ui, pal);
         let font = theme::editor_font(self.font_scale);
 
-        match self.tab {
-            Tab::Input => {
-                let info = Editor {
-                    id: id_input(),
-                    text: &mut self.input,
-                    lang: Lang::Json,
-                    pal,
-                    font: &font,
-                    wrap: self.wrap,
-                    hint: "Paste your JSON model here — its top-level keys become variables.",
+        Frame::new()
+            .fill(pal.editor_bg)
+            .stroke(egui::Stroke::new(1.0, pal.border))
+            .corner_radius(16.0)
+            .inner_margin(egui::Margin::same(12))
+            .show(ui, |ui| match self.tab {
+                Tab::Input => {
+                    let info = Editor {
+                        id: id_input(),
+                        text: &mut self.input,
+                        lang: Lang::Json,
+                        pal,
+                        font: &font,
+                        wrap: self.wrap,
+                        hint: "Paste your JSON model here — its top-level keys become variables.",
+                    }
+                    .show(ui);
+                    self.track_cursor(info.changed, info.line, info.col, info.cursor, info.len);
                 }
-                .show(ui);
-                self.track_cursor(info.changed, info.line, info.col, info.cursor, info.len);
-            }
-            Tab::Template => {
-                let info = Editor {
-                    id: id_template(),
-                    text: &mut self.template,
-                    lang: Lang::Liquid,
-                    pal,
-                    font: &font,
-                    wrap: self.wrap,
-                    hint: "Write your Liquid template here — e.g. Hello {{ name }}!",
+                Tab::Template => {
+                    let info = Editor {
+                        id: id_template(),
+                        text: &mut self.template,
+                        lang: Lang::Liquid,
+                        pal,
+                        font: &font,
+                        wrap: self.wrap,
+                        hint: "Write your Liquid template here — e.g. Hello {{ name }}!",
+                    }
+                    .show(ui);
+                    self.track_cursor(info.changed, info.line, info.col, info.cursor, info.len);
                 }
-                .show(ui);
-                self.track_cursor(info.changed, info.line, info.col, info.cursor, info.len);
-            }
-            Tab::Output => {
-                if let Some(error) = self.render_error.clone() {
-                    self.error_card(ui, pal, &error);
-                    ui.add_space(6.0);
-                }
-                let wrap = self.wrap;
-                let mut text: &str = self.output.as_str();
-                let pal2 = pal.clone();
-                let font2 = font.clone();
-                let mut layouter = move |ui: &Ui, string: &dyn TextBuffer, wrap_width: f32| {
-                    let mut job =
-                        crate::highlight::highlight(string.as_str(), Lang::Plain, &pal2, &font2);
-                    job.wrap.max_width = if wrap { wrap_width } else { f32::INFINITY };
-                    ui.fonts_mut(|f| f.layout_job(job))
-                };
-                ui.style_mut().wrap_mode = Some(if wrap {
-                    egui::TextWrapMode::Wrap
-                } else {
-                    egui::TextWrapMode::Extend
-                });
-                let line_h =
-                    ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
-                let avail_h = ui.available_size_before_wrap().y;
-                let rows = (((avail_h - 10.0) / line_h).floor() as usize).max(8);
-                egui::ScrollArea::vertical()
-                    .id_salt("output_scroll")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        let _ = TextEdit::multiline(&mut text)
-                            .id(Id::new("editor/output"))
-                            .code_editor()
-                            .desired_width(f32::INFINITY)
-                            .desired_rows(rows)
-                            .hint_text("The rendered output appears here.")
-                            .layouter(&mut layouter)
-                            .show(ui);
+                Tab::Output => {
+                    if let Some(error) = self.render_error.clone() {
+                        self.error_card(ui, pal, &error);
+                        ui.add_space(6.0);
+                    }
+                    let wrap = self.wrap;
+                    let mut text: &str = self.output.as_str();
+                    let pal2 = pal.clone();
+                    let font2 = font.clone();
+                    let mut layouter = move |ui: &Ui, string: &dyn TextBuffer, wrap_width: f32| {
+                        let mut job = crate::highlight::highlight(
+                            string.as_str(),
+                            Lang::Plain,
+                            &pal2,
+                            &font2,
+                        );
+                        job.wrap.max_width = if wrap { wrap_width } else { f32::INFINITY };
+                        ui.fonts_mut(|f| f.layout_job(job))
+                    };
+                    ui.style_mut().wrap_mode = Some(if wrap {
+                        egui::TextWrapMode::Wrap
+                    } else {
+                        egui::TextWrapMode::Extend
                     });
-            }
-        }
+                    let line_h = ui.fonts_mut(|f| f.row_height(&font))
+                        + ui.spacing().extra_text_line_spacing;
+                    let avail_h = ui.available_size_before_wrap().y;
+                    let rows = (((avail_h - 10.0) / line_h).floor() as usize).max(8);
+                    egui::ScrollArea::vertical()
+                        .id_salt("output_scroll")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            let _ = TextEdit::multiline(&mut text)
+                                .id(Id::new("editor/output"))
+                                .code_editor()
+                                .desired_width(f32::INFINITY)
+                                .desired_rows(rows)
+                                .hint_text("The rendered output appears here.")
+                                .frame(Frame::NONE)
+                                .layouter(&mut layouter)
+                                .show(ui);
+                        });
+                }
+            });
     }
 
     fn track_cursor(&mut self, changed: bool, line: usize, col: usize, index: usize, len: usize) {
@@ -1055,28 +1151,27 @@ impl App {
     fn error_card(&self, ui: &mut Ui, pal: &Palette, error: &RenderError) {
         Frame::new()
             .fill(pal.error_bg)
-            .stroke(egui::Stroke::new(1.0, pal.error))
-            .corner_radius(8.0)
-            .inner_margin(egui::Margin::same(12))
+            .corner_radius(12.0)
+            .inner_margin(egui::Margin::same(16))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("⚠").color(pal.error).size(18.0));
+                    ui.label(RichText::new("⚠").color(pal.on_error).size(20.0));
                     ui.label(
                         RichText::new(error.stage.label())
                             .strong()
-                            .color(pal.error),
+                            .color(pal.on_error),
                     );
                     ui.label(
                         RichText::new(stage_hint(error.stage))
                             .small()
-                            .color(pal.dim),
+                            .color(pal.on_error),
                     );
                 });
                 ui.add_space(4.0);
                 ui.label(
                     RichText::new(&error.message)
                         .monospace()
-                        .color(pal.text),
+                        .color(pal.on_error),
                 );
             });
     }
@@ -1086,7 +1181,8 @@ impl App {
     fn status_bar(&mut self, ui: &mut Ui, pal: &Palette) {
         Frame::new()
             .fill(pal.panel_alt)
-            .inner_margin(egui::Margin::symmetric(12, 6))
+            .corner_radius(16.0)
+            .inner_margin(egui::Margin::symmetric(16, 8))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     match &self.status {
@@ -1118,9 +1214,8 @@ impl App {
                     }
 
                     ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .button("⚙")
-                            .on_hover_text("Settings…")
+                        if text_button(ui, pal, "Settings")
+                            .on_hover_text("Open rendering settings")
                             .clicked()
                         {
                             self.show_settings = true;
@@ -1153,10 +1248,13 @@ impl App {
             let win = egui::Window::new("Settings")
                 .open(&mut open)
                 .collapsible(false)
-                .resizable(false)
-                .min_size(egui::vec2(560.0, 380.0))
-                .max_size(egui::vec2(640.0, 560.0))
-                .default_pos(center_pos(ctx, 620.0, 470.0))
+                .resizable(true)
+                .default_width(620.0)
+                .default_height(660.0)
+                .min_size(egui::vec2(560.0, 560.0))
+                .max_size(egui::vec2(680.0, 760.0))
+                .default_pos(center_pos(ctx, 620.0, 660.0))
+                .scroll(egui::Vec2b::new(false, true))
                 .pivot(egui::Align2::LEFT_TOP);
             win.show(ctx, |ui| self.settings_ui(ui, pal));
         }
@@ -1168,11 +1266,11 @@ impl App {
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(true)
-                .default_width(680.0)
-                .default_height(560.0)
-                .min_size(egui::vec2(660.0, 420.0))
-                .max_size(egui::vec2(720.0, 640.0))
-                .default_pos(center_pos(ctx, 720.0, 600.0))
+                .default_width(740.0)
+                .default_height(640.0)
+                .min_size(egui::vec2(660.0, 480.0))
+                .max_size(egui::vec2(800.0, 800.0))
+                .default_pos(center_pos(ctx, 740.0, 640.0))
                 .pivot(egui::Align2::LEFT_TOP)
                 .scroll(egui::Vec2b::new(false, true))
                 .show(ctx, |ui| crate::help::reference(ui, pal));
@@ -1209,74 +1307,108 @@ impl App {
     }
 
     fn settings_ui(&mut self, ui: &mut Ui, pal: &Palette) {
-        ui.with_layout(Layout::top_down(egui::Align::Min), |ui| {
-            ui.label(RichText::new("Rendering").strong().color(pal.accent));
-        ui.checkbox(
+        ui.label(RichText::new("Rendering").strong().color(pal.accent));
+        ui.add_space(4.0);
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.strict_variables,
-            "Strict variables — fail on unknown variables",
+            "Strict variables",
+            "Fail when a variable cannot be found",
         );
-        ui.checkbox(
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.strict_filters,
-            "Strict filters — fail on unknown filters",
+            "Strict filters",
+            "Fail when a filter cannot be found",
         );
-        ui.checkbox(
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.extra_filters,
-            "Extra data filters — padleft, xml, format_date_time, coalesce, …",
+            "Extra data filters",
+            "Enable padleft, xml, format_date_time, coalesce and more",
         );
-        ui.checkbox(
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.auto_render,
-            "Auto-render while typing",
+            "Auto-render",
+            "Update the output while you type",
         );
         ui.horizontal(|ui| {
-            ui.label("Max steps (0 = unlimited)");
-            ui.add(egui::DragValue::new(&mut self.settings.max_steps).speed(1000));
+            ui.vertical(|ui| {
+                ui.label("Execution step limit");
+                ui.label(
+                    RichText::new("Use 0 for unlimited steps")
+                        .small()
+                        .color(pal.dim),
+                );
+            });
+            ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add(egui::DragValue::new(&mut self.settings.max_steps).speed(1000));
+            });
         });
+        ui.add_space(12.0);
+        ui.separator();
         ui.add_space(8.0);
 
         ui.label(RichText::new("Parser").strong().color(pal.accent));
-        ui.checkbox(
+        ui.add_space(4.0);
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.allow_liquid_tag,
-            "Allow {% liquid %} multi-line tags",
+            "Liquid multi-line tags",
+            "Allow the {% liquid %} syntax",
         );
-        ui.checkbox(
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.allow_parentheses,
-            "Allow parenthesized expressions",
+            "Parenthesized expressions",
+            "Allow grouping in Liquid expressions",
         );
-        ui.checkbox(
+        setting_row(
+            ui,
+            pal,
             &mut self.settings.allow_trailing_question_mark,
-            "Allow trailing question marks",
+            "Trailing question marks",
+            "Allow question marks at the end of identifiers",
         );
+        ui.add_space(12.0);
+        ui.separator();
         ui.add_space(8.0);
 
         ui.label(RichText::new("Templates").strong().color(pal.accent));
-        ui.horizontal(|ui| {
-            ui.label("Include / render root:");
-            let response = ui.add(
-                TextEdit::singleline(&mut self.settings.include_root)
-                    .font(egui::TextStyle::Monospace)
-                    .hint_text("template's folder")
-                    .desired_width(280.0),
-            );
-            if ui
-                .button("Use template folder")
-                .on_hover_text("Clear the override so the template's own folder is used")
-                .clicked()
-            {
-                self.settings.include_root.clear();
-            }
-            response.on_hover_text("Leave empty to resolve includes from the template's folder");
-        });
-        ui.add_space(10.0);
+        ui.add_space(4.0);
+        ui.label("Include / render root");
+        let response = ui.add(
+            TextEdit::singleline(&mut self.settings.include_root)
+                .font(egui::TextStyle::Monospace)
+                .hint_text("Template's folder")
+                .desired_width(f32::INFINITY),
+        );
+        response.on_hover_text("Leave empty to resolve includes from the template's folder");
+        if outlined_button(ui, pal, "Use template folder")
+            .on_hover_text("Clear the override so the template's own folder is used")
+            .clicked()
+        {
+            self.settings.include_root.clear();
+        }
+        ui.add_space(12.0);
 
         ui.horizontal(|ui| {
-            if ui.button("Reset all settings").clicked() {
+            if outlined_button(ui, pal, "Reset defaults").clicked() {
                 self.settings = Settings::default();
                 self.theme_applied = None;
             }
-            if ui.button("Close").clicked() {
-                self.show_settings = false;
-            }
-        });
+            ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
+                if filled_button(ui, pal, "Done").clicked() {
+                    self.show_settings = false;
+                }
+            });
         });
     }
 
@@ -1306,24 +1438,33 @@ impl eframe::App for App {
         self.handle_shortcuts(ui);
         self.maybe_render(ui.ctx());
 
-        egui::Panel::top("menu_bar").show(ui, |ui| {
+        egui::Panel::top("app_bar").show(ui, |ui| {
             Frame::new()
-                .fill(pal.panel_alt)
-                .inner_margin(egui::Margin::symmetric(8, 4))
-                .show(ui, |ui| self.menu_bar(ui));
+                .fill(pal.panel)
+                .inner_margin(egui::Margin::symmetric(16, 10))
+                .show(ui, |ui| self.app_bar(ui, &pal));
         });
         egui::Panel::top("tab_bar").show(ui, |ui| {
             Frame::new()
                 .fill(pal.panel)
-                .inner_margin(egui::Margin::symmetric(6, 6))
+                .inner_margin(egui::Margin::symmetric(16, 8))
                 .show(ui, |ui| self.tab_bar(ui, &pal));
         });
         egui::Panel::bottom("status_bar").show(ui, |ui| {
-            self.status_bar(ui, &pal);
+            Frame::new()
+                .fill(pal.panel)
+                .inner_margin(egui::Margin::symmetric(16, 10))
+                .show(ui, |ui| self.status_bar(ui, &pal));
         });
-        egui::CentralPanel::default_margins().show(ui, |ui| {
-            self.editor_area(ui, &pal);
-        });
+        egui::CentralPanel::default()
+            .frame(
+                Frame::new()
+                    .fill(pal.panel)
+                    .inner_margin(egui::Margin::symmetric(16, 0)),
+            )
+            .show(ui, |ui| {
+                self.editor_area(ui, &pal);
+            });
 
         self.windows(ui.ctx(), &pal);
         self.handle_dialog(ui.ctx(), &pal);
@@ -1355,11 +1496,100 @@ const SNIPPETS: &[(&str, &str, usize)] = &[
         "{% comment %}\n\n{% endcomment %}",
         13,
     ),
-    ("{% case %} / {% when %}", "{% case  %}\n  {% when  %}\n  {% else %}\n{% endcase %}", 8),
+    (
+        "{% case %} / {% when %}",
+        "{% case  %}\n  {% when  %}\n  {% else %}\n{% endcase %}",
+        8,
+    ),
 ];
 
+fn filled_button(ui: &mut Ui, pal: &Palette, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(label).color(pal.on_accent).strong())
+            .fill(pal.accent)
+            .stroke(egui::Stroke::NONE)
+            .corner_radius(20.0)
+            .min_size(egui::vec2(0.0, 40.0)),
+    )
+}
+
+fn tonal_button(ui: &mut Ui, pal: &Palette, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(label).color(pal.on_accent_soft))
+            .fill(pal.accent_soft)
+            .stroke(egui::Stroke::NONE)
+            .corner_radius(20.0)
+            .min_size(egui::vec2(0.0, 40.0)),
+    )
+}
+
+fn outlined_button(ui: &mut Ui, pal: &Palette, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(label).color(pal.accent))
+            .fill(Color32::TRANSPARENT)
+            .stroke(egui::Stroke::new(1.0, pal.border))
+            .corner_radius(20.0)
+            .min_size(egui::vec2(0.0, 40.0)),
+    )
+}
+
+fn text_button(ui: &mut Ui, pal: &Palette, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(label).color(pal.accent))
+            .fill(Color32::TRANSPARENT)
+            .stroke(egui::Stroke::NONE)
+            .corner_radius(20.0)
+            .min_size(egui::vec2(0.0, 40.0)),
+    )
+}
+
+fn setting_row(ui: &mut Ui, pal: &Palette, value: &mut bool, title: &str, description: &str) {
+    ui.horizontal(|ui| {
+        ui.vertical(|ui| {
+            ui.label(title);
+            ui.label(RichText::new(description).small().color(pal.dim));
+        });
+        ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
+            material_switch(ui, pal, value, title);
+        });
+    });
+    ui.add_space(4.0);
+}
+
+/// Material 3 switch: a 52×32 track with a smaller off-state thumb.
+fn material_switch(ui: &mut Ui, pal: &Palette, value: &mut bool, label: &str) {
+    let (rect, mut response) = ui.allocate_exact_size(egui::vec2(52.0, 32.0), Sense::click());
+    if response.clicked() {
+        *value = !*value;
+        response.mark_changed();
+    }
+    let track = if *value { pal.accent } else { pal.surface_high };
+    let thumb = if *value { pal.on_accent } else { pal.faint };
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, 16.0, track);
+    if !*value {
+        painter.rect_stroke(
+            rect,
+            16.0,
+            egui::Stroke::new(2.0, pal.faint),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let radius = if *value { 12.0 } else { 8.0 };
+    let x = if *value {
+        rect.right() - 16.0
+    } else {
+        rect.left() + 16.0
+    };
+    painter.circle_filled(egui::pos2(x, rect.center().y), radius, thumb);
+    response.on_hover_text(label);
+}
+
 fn menu_item(ui: &mut Ui, label: &str, shortcut: &str) -> egui::Response {
-    let mut button = egui::Button::new(RichText::new(label));
+    let mut button = egui::Button::new(RichText::new(label))
+        .fill(Color32::TRANSPARENT)
+        .stroke(egui::Stroke::NONE)
+        .corner_radius(12.0);
     if !shortcut.is_empty() {
         button = button.shortcut_text(shortcut);
     }
@@ -1388,7 +1618,7 @@ fn tab_button(
     } else {
         format!("{glyph}  {title}")
     };
-    let color = if active { pal.text } else { pal.dim };
+    let color = if active { pal.on_accent_soft } else { pal.dim };
     let font = FontId::new(14.5, eframe::egui::FontFamily::Proportional);
     let galley = ui.fonts_mut(|f| {
         f.layout_job(egui::text::LayoutJob::simple(
@@ -1398,7 +1628,7 @@ fn tab_button(
             f32::INFINITY,
         ))
     });
-    let size = galley.rect.size() + egui::vec2(30.0, 14.0);
+    let size = galley.rect.size() + egui::vec2(32.0, 20.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
 
     let fill = if active {
@@ -1409,13 +1639,13 @@ fn tab_button(
         Color32::TRANSPARENT
     };
     let painter = ui.painter();
-    painter.rect_filled(rect.shrink(2.0), 8.0, fill);
+    painter.rect_filled(rect.shrink(2.0), 20.0, fill);
     if active {
-        let bar = egui::Rect::from_min_size(
-            egui::pos2(rect.left() + 10.0, rect.bottom() - 4.0),
-            egui::vec2(rect.width() - 20.0, 2.5),
+        let bar = egui::Rect::from_center_size(
+            egui::pos2(rect.center().x, rect.bottom() - 3.0),
+            egui::vec2(32.0, 3.0),
         );
-        painter.rect_filled(bar, 1.0, pal.accent);
+        painter.rect_filled(bar, 2.0, pal.accent);
     }
     painter.galley(
         rect.left_center() + egui::vec2(15.0, -galley.rect.height() / 2.0),
