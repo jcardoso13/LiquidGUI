@@ -70,17 +70,6 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Configure sccache (shared compile cache)
-        uses: mozilla-actions/sccache-action@v0.0.7
-        env:
-          SCCACHE_GHA_ENABLED: "true"
-
-      - name: Enable sccache for rustc
-        run: |
-          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
-          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
-          echo "SCCACHE_DIR=${{ runner.temp }}/sccache" >> "$GITHUB_ENV"
-
       - name: Verify native build architecture
         env:
           RUNNER_ARCH: ${{ runner.arch }}
