@@ -70,6 +70,17 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Configure sccache (shared compile cache)
+        uses: mozilla-actions/sccache-action@v0.0.7
+        env:
+          SCCACHE_GHA_ENABLED: "true"
+
+      - name: Enable sccache for rustc
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "SCCACHE_DIR=${{ runner.temp }}/sccache" >> "$GITHUB_ENV"
+
       - name: Verify native build architecture
         env:
           RUNNER_ARCH: ${{ runner.arch }}
@@ -85,6 +96,8 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: LiquidGUI -> target
+          shared-key: liquidgui-${{ runner.os }}-${{ runner.arch }}
+          cache-on-failure: "true"
 
       - name: Read and validate release version
         id: version
@@ -115,6 +128,7 @@ jobs:
             libwayland-dev libvulkan-dev
 
       - name: Test
+        if: matrix.extension == 'deb' || matrix.extension == 'exe'
         run: cargo test --locked
 
       - name: Build release executable
@@ -139,20 +153,41 @@ jobs:
       - name: Package Arch release (aarch64)
         if: matrix.platform == 'arch-arm64'
         run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libarchive-tools zstd
           VERSION="${{ steps.version.outputs.value }}"
-          sed -i "s/^pkgver=.*/pkgver=${VERSION}/" packaging/PKGBUILD
-          docker run --rm \
-            -v "${{ github.workspace }}/LiquidGUI:/work" \
-            -w /work \
-            archlinux:base-devel \
-            bash -c 'pacman -Sy --noconfirm --needed git rust pkgconf fontconfig freetype2 libxcb libxkbcommon libxkbcommon-x11 libwayland vulkan-icd-loader && useradd -m builder && chown -R builder:builder /work && su builder -c "cd /work/packaging && makepkg -sf --noconfirm"'
-          mkdir -p dist
-          cp "packaging/liquid-gui-${VERSION}-1-aarch64.pkg.tar.zst" dist/
+          DIST="$PWD/dist"
+          WORK=/tmp/archpkg
+          rm -rf "$WORK" && mkdir -p "$WORK/root" "$DIST"
+          install -Dm755 target/release/liquid-gui "$WORK/root/usr/bin/liquid-gui"
+          install -Dm644 packaging/liquid-gui.desktop "$WORK/root/usr/share/applications/liquid-gui.desktop"
+          install -Dm644 packaging/liquid-gui.png "$WORK/root/usr/share/icons/hicolor/256x256/apps/liquid-gui.png"
+          install -Dm644 packaging/liquid-gui.svg "$WORK/root/usr/share/icons/hicolor/scalable/apps/liquid-gui.svg"
+          SIZE=$(du -sb "$WORK/root" | cut -f1)
+          cat > "$WORK/root/.PKGINFO" <<EOF
+          pkgname = liquid-gui
+          pkgver = ${VERSION}-1
+          pkgdesc = GPU-accelerated desktop workbench for the Liquid template language (GPUI + fluid-rs)
+          url = https://github.com/jcardoso13/LiquidGUI
+          builddate = $(date +%s)
+          packager = LiquidGUI release workflow
+          size = ${SIZE}
+          arch = aarch64
+          license = MIT
+          depend = fontconfig
+          depend = freetype2
+          depend = libxcb
+          depend = libxkbcommon
+          depend = libxkbcommon-x11
+          depend = libwayland
+          depend = vulkan-icd-loader
+          EOF
+          (cd "$WORK/root" && bsdtar --zstd -cf "$DIST/liquid-gui-${VERSION}-1-aarch64.pkg.tar.zst" .PKGINFO usr)
 
       - name: Package AppImage (aarch64)
         if: matrix.platform == 'appimage-arm64'
         run: |
           VERSION="${{ steps.version.outputs.value }}"
+          mkdir -p dist
           APPDIR=/tmp/liquid-gui.AppDir
           rm -rf "$APPDIR"
           mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
@@ -190,13 +225,17 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Create release
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" release-assets/*.exe release-assets/*.deb release-assets/*.pkg.tar.zst release-assets/*.AppImage \
-            --verify-tag \
-            --title "LiquidGUI ${TAG#liquidgui-v}" \
-            --generate-notes
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --verify-tag \
+              --title "LiquidGUI ${TAG#liquidgui-v}" \
+              --generate-notes
+          gh release upload "$TAG" \
+            release-assets/*.exe release-assets/*.deb \
+            release-assets/*.pkg.tar.zst release-assets/*.AppImage \
+            --clobber
