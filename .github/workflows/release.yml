@@ -106,7 +106,7 @@ jobs:
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux build dependencies
-        if: runner.os == 'Linux' && matrix.platform != 'arch-arm64'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -182,6 +182,7 @@ jobs:
           mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
           install -Dm755 target/release/liquid-gui "$APPDIR/usr/bin/liquid-gui"
           install -Dm644 packaging/liquid-gui.desktop "$APPDIR/usr/share/applications/liquid-gui.desktop"
+          cp packaging/liquid-gui.desktop "$APPDIR/liquid-gui.desktop"
           install -Dm644 packaging/liquid-gui.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/liquid-gui.png"
           cp packaging/liquid-gui.png "$APPDIR/liquid-gui.png"
           printf '#!/bin/sh\nexec "$(dirname "$0")/usr/bin/liquid-gui" "$@"\n' > "$APPDIR/AppRun"
