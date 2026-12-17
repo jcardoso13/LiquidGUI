@@ -18,7 +18,7 @@ image = "0.25"
 ropey = "=2.0.0-beta.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-fluid-rs = { path = "../Fluid-rs", version = "1.0.0" }
+fluid-rs = "1.0.0"
 
 [profile.dev]
 opt-level = 1

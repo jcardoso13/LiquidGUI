@@ -2,7 +2,8 @@
 
 A GPU-accelerated desktop workbench for the **Liquid template language**,
 built with [**GPUI**](https://www.gpui.rs/) and powered by
-[`Fluid-rs`](../Fluid-rs) — the Rust port of
+[`fluid-rs`](https://crates.io/crates/fluid-rs) (source: [Fluid-rs](https://github.com/jcardoso13/Fluid-rs))
+— the Rust port of
 [Fluid](https://github.com/sebastienros/fluid) (the .NET Liquid
 implementation), featuring a refined interface inspired by **NTT DATA**
 visual design.
@@ -121,36 +122,10 @@ Requires Rust 1.88+ to build and Vulkan/Wayland or X11 (Linux), Direct3D
 
 The [release workflow](.github/workflows/release.yml) tests and builds native
 ARM64 packages for Windows (`.exe`, not an installer, built on `windows-11-arm`)
-and Linux (`.deb`, built on `ubuntu-22.04-arm`). It checks out Fluid-rs
-alongside LiquidGUI at a pinned commit;
-update that workflow's `FLUID_RS_REF` when upgrading the engine dependency.
-
-### Private Fluid-rs dependency
-
-Fluid-rs is private. The default `GITHUB_TOKEN` is scoped to LiquidGUI and
-cannot check out a different private repository.
-
-On Windows, the workflow fetches the pinned dependency with Windows OpenSSH.
-It restricts both the temporary directory and the private key file to the
-runner account, validates that OpenSSH accepts the key, and removes the key
-after checkout. GitHub host keys are obtained over HTTPS from GitHub's metadata
-API, and strict SSH host verification remains enabled. Linux uses
-`actions/checkout`. The shared runner temporary directory is not modified.
-
-Before running the workflow:
-
-1. Generate a dedicated SSH key pair and add its public key under
-   **Fluid-rs > Settings > Deploy keys**. Leave **Allow write access**
-   unchecked so the key can only read Fluid-rs.
-2. In **LiquidGUI > Settings > Secrets and variables > Actions**, create a
-   repository secret named **`FLUID_RS_SSH_KEY`** containing the private key.
-3. If the deploy key is revoked, replace the deploy key and secret before the
-   next build. Never commit the private key to the repository.
-
-The workflow fails with an explicit error if the secret is missing. A
-`Repository not found` error during the Fluid-rs checkout means the credential
-cannot access that repository (or the repository name is incorrect), not that
-changing the Rust build target will fix authentication.
+and Linux (`.deb`, built on `ubuntu-22.04-arm`). The engine is the published
+[`fluid-rs`](https://crates.io/crates/fluid-rs) crate from crates.io, so no
+extra checkout, deploy key, or Actions secret is needed — bump the `fluid-rs`
+version in `Cargo.toml` to upgrade the engine.
 
 ### Publishing
 

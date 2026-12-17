@@ -1554,6 +1554,8 @@ dependencies = [
 [[package]]
 name = "fluid-rs"
 version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f65f655d6eb83efd4b583cc9cc75fb4f996d015619027f4846ea24be2decffb"
 dependencies = [
  "chrono",
  "chrono-tz",
