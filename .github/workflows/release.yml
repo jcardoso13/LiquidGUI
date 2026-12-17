@@ -51,6 +51,12 @@ jobs:
             target: aarch64
             deb_arch: arm64
             extension: pkg.tar.zst
+          - platform: appimage-arm64
+            os: ubuntu-22.04-arm
+            arch: ARM64
+            target: aarch64
+            deb_arch: arm64
+            extension: AppImage
     defaults:
       run:
         shell: bash
@@ -98,7 +104,7 @@ jobs:
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux build dependencies
-        if: runner.os == 'Linux' && matrix.extension == 'deb'
+        if: runner.os == 'Linux' && matrix.platform != 'arch-arm64'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -143,6 +149,25 @@ jobs:
           mkdir -p dist
           cp "packaging/liquid-gui-${VERSION}-1-aarch64.pkg.tar.zst" dist/
 
+      - name: Package AppImage (aarch64)
+        if: matrix.platform == 'appimage-arm64'
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          APPDIR=/tmp/liquid-gui.AppDir
+          rm -rf "$APPDIR"
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+          install -Dm755 target/release/liquid-gui "$APPDIR/usr/bin/liquid-gui"
+          install -Dm644 packaging/liquid-gui.desktop "$APPDIR/usr/share/applications/liquid-gui.desktop"
+          install -Dm644 packaging/liquid-gui.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/liquid-gui.png"
+          cp packaging/liquid-gui.png "$APPDIR/liquid-gui.png"
+          printf '#!/bin/sh\nexec "$(dirname "$0")/usr/bin/liquid-gui" "$@"\n' > "$APPDIR/AppRun"
+          chmod +x "$APPDIR/AppRun"
+          curl -fL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage
+          chmod +x /tmp/appimagetool
+          /tmp/appimagetool --appimage-extract-and-run "$APPDIR" \
+            "dist/liquid-gui-${VERSION}-aarch64.AppImage"
+
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
@@ -171,7 +196,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" release-assets/*.exe release-assets/*.deb release-assets/*.pkg.tar.zst \
+          gh release create "$TAG" release-assets/*.exe release-assets/*.deb release-assets/*.pkg.tar.zst release-assets/*.AppImage \
             --verify-tag \
             --title "LiquidGUI ${TAG#liquidgui-v}" \
             --generate-notes
