@@ -205,7 +205,7 @@ for the manual trigger to appear.
 | --- | --- |
 | `src/main.rs` | GPUI application bootstrap and frameless `TitleBar` window setup |
 | `src/app.rs` | main workbench (`LiquidApp`), menus, 3 workspace layouts, status bar, settings dialog |
-| `src/assets.rs` | `AppAssets` (`AssetSource`), two-layer NTT DATA Dynamic Loop SVG emblem, Lucide icons |
+| `src/assets.rs` | `AppAssets` (`AssetSource`), embedded droplet brand logo PNG, Lucide icons |
 | `src/editor.rs` | `gpui-component` `EditorState` setup (line numbers, code folding, snippets, search) |
 | `src/highlight.rs` | pure-Rust JSON / Liquid / HTML `InputHighlighter` and fold-range detector |
 | `src/render.rs` | bridge to `fluid-rs`: JSON + template → output or staged diagnostic error |

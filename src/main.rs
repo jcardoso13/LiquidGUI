@@ -15,11 +15,13 @@ mod render;
 mod samples;
 mod theme;
 
+use std::sync::Arc;
+
 use gpui::{App, AppContext as _, Bounds, WindowBounds, px, size};
 use gpui_component::{Root, TitleBar};
 
 use crate::app::LiquidApp;
-use crate::assets::AppAssets;
+use crate::assets::{AppAssets, BRAND_LOGO_BYTES};
 
 fn main() {
     gpui_platform::application()
@@ -33,6 +35,9 @@ fn main() {
             options.window_bounds = Some(WindowBounds::Windowed(bounds));
             options.window_min_size = Some(size(px(900.0), px(580.0)));
             options.app_id = Some("liquid-gui".into());
+            options.icon = image::load_from_memory(BRAND_LOGO_BYTES)
+                .ok()
+                .map(|img| Arc::new(img.to_rgba8()));
 
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {

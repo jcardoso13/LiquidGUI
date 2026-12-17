@@ -1130,7 +1130,7 @@ impl LiquidApp {
                                     .gap(px(7.0))
                                     .pr(px(2.0))
                                     .flex_shrink_0()
-                                    .child(brand_emblem(22.0, pal.brand_blue, pal.brand_amber))
+                                    .child(brand_emblem(22.0))
                                     .child(
                                         div()
                                             .flex()

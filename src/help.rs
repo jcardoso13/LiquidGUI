@@ -828,7 +828,7 @@ pub fn render_about_content(pal: &NttPalette) -> AnyElement {
                 .flex()
                 .items_center()
                 .gap(px(16.0))
-                .child(brand_emblem(48.0, pal.brand_blue, pal.brand_amber))
+                .child(brand_emblem(48.0))
                 .child(
                     div()
                         .flex()
