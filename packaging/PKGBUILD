@@ -1,0 +1,40 @@
+# Maintainer: João Cardoso <jpcardoso@outlook.pt>
+# For Arch Linux / AUR (liquid-gui). Builds from the tagged release; the
+# fluid-rs engine is pulled from crates.io, so no sibling checkout is needed.
+pkgname=liquid-gui
+pkgver=1.0.1
+pkgrel=1
+pkgdesc="GPU-accelerated desktop workbench for the Liquid template language (GPUI + fluid-rs)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/jcardoso13/LiquidGUI"
+license=('MIT')
+depends=(
+  'glibc'
+  'gcc-libs'
+  'fontconfig'
+  'freetype2'
+  'libxcb'
+  'libxkbcommon'
+  'libxkbcommon-x11'
+  'libwayland'
+  'vulkan-icd-loader'
+)
+makedepends=('git' 'rust' 'pkgconf')
+source=("git+${url}.git#tag=liquidgui-v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  cd "LiquidGUI"
+  cargo build --release --locked
+}
+
+package() {
+  cd "LiquidGUI"
+  install -Dm755 "target/release/${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
+  install -Dm644 "packaging/liquid-gui.desktop" \
+    "${pkgdir}/usr/share/applications/liquid-gui.desktop"
+  install -Dm644 "packaging/liquid-gui.png" \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/liquid-gui.png"
+  install -Dm644 "packaging/liquid-gui.svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/liquid-gui.svg"
+}

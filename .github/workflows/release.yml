@@ -23,9 +23,27 @@ jobs:
         include:
           - platform: windows-arm64
             os: windows-11-arm
+            arch: ARM64
+            target: aarch64
+            deb_arch: arm64
+            extension: exe
+          - platform: windows-x64
+            os: windows-2022
+            arch: X64
+            target: x86_64
+            deb_arch: amd64
             extension: exe
           - platform: linux-arm64
             os: ubuntu-22.04-arm
+            arch: ARM64
+            target: aarch64
+            deb_arch: arm64
+            extension: deb
+          - platform: linux-x64
+            os: ubuntu-22.04
+            arch: X64
+            target: x86_64
+            deb_arch: amd64
             extension: deb
     defaults:
       run:
@@ -40,16 +58,16 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Verify native ARM64 build architecture
+      - name: Verify native build architecture
         env:
           RUNNER_ARCH: ${{ runner.arch }}
         run: |
-          if [ "$RUNNER_ARCH" != ARM64 ]; then
-            echo "::error::Expected an ARM64 runner, got $RUNNER_ARCH"
+          if [ "$RUNNER_ARCH" != "${{ matrix.arch }}" ]; then
+            echo "::error::Expected a ${{ matrix.arch }} runner, got $RUNNER_ARCH"
             exit 1
           fi
           rustc -vV
-          rustc --print cfg | grep -Fx 'target_arch="aarch64"'
+          rustc --print cfg | grep -Fx 'target_arch="${{ matrix.target }}"'
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
@@ -96,13 +114,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           mkdir -p dist
-          cp target/release/liquid-gui.exe "dist/liquid-gui-${VERSION}-windows-arm64.exe"
+          cp target/release/liquid-gui.exe "dist/liquid-gui-${VERSION}-${{ matrix.platform }}.exe"
 
       - name: Package Debian release
         if: runner.os == 'Linux'
         run: |
           sh packaging/build-deb.sh
-          test "$(dpkg-deb --field dist/*.deb Architecture)" = arm64
+          test "$(dpkg-deb --field dist/*.deb Architecture)" = "${{ matrix.deb_arch }}"
           dpkg-deb --info dist/*.deb
           dpkg-deb --contents dist/*.deb
 
