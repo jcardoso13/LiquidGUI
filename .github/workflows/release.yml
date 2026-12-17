@@ -18,7 +18,7 @@ jobs:
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     env:
-      FLUID_RS_REF: 7b3aae012ea56fa3255a57d2a482512a1e61c841
+      FLUID_RS_REF: c130f5764457bcea4d59af4d2dc17bacc2500ac7
     strategy:
       fail-fast: false
       matrix:
