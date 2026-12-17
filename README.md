@@ -135,7 +135,10 @@ Requires Rust 1.88+ to build and Vulkan/Wayland or X11 (Linux), Direct3D
 The [release workflow](.github/workflows/release.yml) tests and builds native
 packages for Windows (`.exe`, not an installer) and Linux (`.deb`) on both
 **x64** (`windows-2022` / `ubuntu-22.04`) and **ARM64** (`windows-11-arm` /
-`ubuntu-22.04-arm`). The engine is the published
+`ubuntu-22.04-arm`), plus an **Arch Linux ARM64 package**
+(`liquid-gui-<ver>-1-aarch64.pkg.tar.zst`, built with `makepkg` in an
+`archlinux` container — installable with `pacman -U`). The engine is the
+published
 [`fluid-rs`](https://crates.io/crates/fluid-rs) crate from crates.io, so no
 extra checkout, deploy key, or Actions secret is needed — bump the `fluid-rs`
 version in `Cargo.toml` to upgrade the engine.

@@ -45,6 +45,12 @@ jobs:
             target: x86_64
             deb_arch: amd64
             extension: deb
+          - platform: arch-arm64
+            os: ubuntu-22.04-arm
+            arch: ARM64
+            target: aarch64
+            deb_arch: arm64
+            extension: pkg.tar.zst
     defaults:
       run:
         shell: bash
@@ -92,7 +98,7 @@ jobs:
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.extension == 'deb'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -117,12 +123,25 @@ jobs:
           cp target/release/liquid-gui.exe "dist/liquid-gui-${VERSION}-${{ matrix.platform }}.exe"
 
       - name: Package Debian release
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.extension == 'deb'
         run: |
           sh packaging/build-deb.sh
           test "$(dpkg-deb --field dist/*.deb Architecture)" = "${{ matrix.deb_arch }}"
           dpkg-deb --info dist/*.deb
           dpkg-deb --contents dist/*.deb
+
+      - name: Package Arch release (aarch64)
+        if: matrix.platform == 'arch-arm64'
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          sed -i "s/^pkgver=.*/pkgver=${VERSION}/" packaging/PKGBUILD
+          docker run --rm \
+            -v "${{ github.workspace }}/LiquidGUI:/work" \
+            -w /work \
+            archlinux:base-devel \
+            bash -c 'pacman -Sy --noconfirm --needed git rust pkgconf fontconfig freetype2 libxcb libxkbcommon libxkbcommon-x11 libwayland vulkan-icd-loader && useradd -m builder && chown -R builder:builder /work && su builder -c "cd /work/packaging && makepkg -sf --noconfirm"'
+          mkdir -p dist
+          cp "packaging/liquid-gui-${VERSION}-1-aarch64.pkg.tar.zst" dist/
 
       - name: Upload package
         uses: actions/upload-artifact@v4
@@ -152,7 +171,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" release-assets/*.exe release-assets/*.deb \
+          gh release create "$TAG" release-assets/*.exe release-assets/*.deb release-assets/*.pkg.tar.zst \
             --verify-tag \
             --title "LiquidGUI ${TAG#liquidgui-v}" \
             --generate-notes
