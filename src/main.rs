@@ -1,55 +1,59 @@
-//! LiquidGUI — a desktop workbench for the Liquid template language,
-//! powered by the LiquidRust engine.
+//! LiquidGUI — GPU-accelerated desktop workbench for the Liquid template
+//! language, powered by Fluid-rs and GPUI with NTT DATA-inspired design.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod assets;
 mod editor;
 mod file_dialog;
 mod help;
 mod highlight;
+mod output_format;
+mod persistence;
 mod render;
 mod samples;
 mod theme;
 
-use eframe::egui;
+use gpui::{App, AppContext as _, Bounds, WindowBounds, px, size};
+use gpui_component::{Root, TitleBar};
 
-fn main() -> eframe::Result {
-    configure_graphics_backend();
+use crate::app::LiquidApp;
+use crate::assets::AppAssets;
 
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1360.0, 880.0])
-            .with_min_inner_size([920.0, 600.0])
-            .with_title("LiquidGUI"),
-        renderer: eframe::Renderer::Glow,
-        ..Default::default()
-    };
+fn main() {
+    gpui_platform::application()
+        .with_assets(AppAssets)
+        .run(|cx: &mut App| {
+            gpui_component::init(cx);
+            app::bind_keys(cx);
 
-    eframe::run_native(
-        "LiquidGUI",
-        options,
-        Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
-    )
+            let bounds = Bounds::centered(None, size(px(1440.0), px(900.0)), cx);
+            let mut options = TitleBar::window_options();
+            options.window_bounds = Some(WindowBounds::Windowed(bounds));
+            options.window_min_size = Some(size(px(900.0), px(580.0)));
+            options.app_id = Some("liquid-gui".into());
+
+            cx.on_window_closed(|cx, _| {
+                if cx.windows().is_empty() {
+                    cx.quit();
+                }
+            })
+            .detach();
+
+            let open = cx.open_window(options, |window, cx| {
+                let view = cx.new(|cx| LiquidApp::new(window, cx));
+                cx.new(|cx| Root::new(view, window, cx))
+            });
+            cx.spawn(async move |cx| {
+                if let Err(err) = open.await {
+                    eprintln!("failed to open LiquidGUI window: {err:#}");
+                    cx.update(|cx| cx.quit());
+                    return;
+                }
+                cx.update(|cx| cx.activate(true));
+            })
+            .detach();
+        });
 }
 
-/// WSLg commonly advertises a Wayland/EGL device that Mesa cannot initialize.
-/// Select X11 and llvmpipe before winit creates its event loop. This must happen
-/// in the executable as well as the package launcher so `cargo run` works too.
-fn configure_graphics_backend() {
-    if std::env::var_os("LIQUIDGUI_NATIVE_GL").is_some() {
-        return;
-    }
-
-    let is_wsl = std::env::var_os("WSL_DISTRO_NAME").is_some()
-        || std::fs::read_to_string("/proc/version")
-            .map(|version| version.to_ascii_lowercase().contains("microsoft"))
-            .unwrap_or(false);
-    if !is_wsl {
-        return;
-    }
-
-    std::env::remove_var("WAYLAND_DISPLAY");
-    std::env::set_var("LIBGL_ALWAYS_SOFTWARE", "1");
-    std::env::set_var("GALLIUM_DRIVER", "llvmpipe");
-}

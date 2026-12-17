@@ -9,4 +9,4 @@ Terminal=false
 Categories=Development;Utility;TextEditor;
 Keywords=liquid;template;json;editor;render;fluid;shopify;
 MimeType=text/x-liquid;application/json;text/plain;
-StartupWMClass=LiquidGUI
+StartupWMClass=liquid-gui

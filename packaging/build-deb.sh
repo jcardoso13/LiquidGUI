@@ -68,7 +68,7 @@ EOF
     echo "${PKG} (${VERSION}-${REVISION}) unstable; urgency=low"
     echo
     echo "  * Initial release: JSON input editor, Liquid template editor and"
-    echo "    live rendered output powered by LiquidRust."
+    echo "    live rendered output powered by Fluid-rs."
     echo
     echo " -- $MAINTAINER  $(date -R)"
 } | gzip -9n > "$STAGE/usr/share/doc/$PKG/changelog.Debian.gz"
@@ -83,15 +83,16 @@ Priority: optional
 Architecture: $ARCH
 Installed-Size: $INSTALLED_SIZE
 Maintainer: $MAINTAINER
-Depends: libc6 (>= 2.34), libgcc-s1
-Recommends: libgl1, libegl1
-Homepage: https://github.com/jpcardoso/liquid
-Description: Desktop workbench for the Liquid template language
- LiquidGUI is a desktop editor for the Liquid template language powered by
- LiquidRust, a Rust port of the Fluid .NET implementation. It provides a JSON
- data-model editor, a Liquid template editor and a live rendered output pane,
- with syntax highlighting, file import/export, dark and light themes and an
- integrated Liquid language reference.
+Depends: libc6 (>= 2.34), libgcc-s1, libfreetype6, libxcb1, libxkbcommon0, libxkbcommon-x11-0
+Recommends: libvulkan1, libwayland-client0, libfontconfig1
+Homepage: https://github.com/jcardoso13/opencodelab
+Description: GPU-accelerated desktop workbench for the Liquid template language
+ LiquidGUI is a GPUI-powered desktop studio for the Liquid template language
+ backed by Fluid-rs, a Rust port of the Fluid .NET implementation. It provides
+ a syntax-highlighted JSON data-model editor, a Liquid + HTML template editor
+ with code folding, and a live rendered output pane across three resizable
+ layouts, with NTT DATA-inspired dark and light themes and an interactive
+ Liquid language reference.
 EOF
 
 mkdir -p "$ROOT/dist"

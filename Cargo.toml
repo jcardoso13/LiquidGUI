@@ -1,8 +1,8 @@
 [package]
 name = "liquid-gui"
-version = "0.3.4"
+version = "1.0.0"
 edition = "2021"
-description = "LiquidGUI — a desktop workbench for the Liquid template language, powered by LiquidRust"
+description = "LiquidGUI — a desktop workbench for the Liquid template language, powered by Fluid-rs"
 license = "MIT"
 
 [[bin]]
@@ -10,11 +10,14 @@ name = "liquid-gui"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "0.36", features = ["persistence", "glow"] }
-egui = "0.36"
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+gpui-component = "1.0.0"
+gpui-kit-assets = "1.0.0"
+ropey = "=2.0.0-beta.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-liquid-rust = { path = "../LiquidRust" }
+fluid-rs = { path = "../Fluid-rs", version = "1.0.0" }
 
 [profile.dev]
 opt-level = 1

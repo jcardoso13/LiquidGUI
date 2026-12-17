@@ -18,7 +18,7 @@ jobs:
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     env:
-      LIQUIDRUST_REF: 7b3aae012ea56fa3255a57d2a482512a1e61c841
+      FLUID_RS_REF: 7b3aae012ea56fa3255a57d2a482512a1e61c841
     strategy:
       fail-fast: false
       matrix:
@@ -34,13 +34,13 @@ jobs:
         shell: bash
         working-directory: LiquidGUI
     steps:
-      - name: Verify LiquidRust deploy key is configured
+      - name: Verify Fluid-rs deploy key is configured
         working-directory: ${{ github.workspace }}
         env:
-          LIQUIDRUST_SSH_KEY: ${{ secrets.LIQUIDRUST_SSH_KEY }}
+          FLUID_RS_SSH_KEY: ${{ secrets.FLUID_RS_SSH_KEY }}
         run: |
-          if [ -z "$LIQUIDRUST_SSH_KEY" ]; then
-            echo "::error::Add the LIQUIDRUST_SSH_KEY Actions secret containing the private key for a read-only LiquidRust deploy key."
+          if [ -z "$FLUID_RS_SSH_KEY" ]; then
+            echo "::error::Add the FLUID_RS_SSH_KEY Actions secret containing the private key for a read-only Fluid-rs deploy key."
             exit 1
           fi
 
@@ -49,20 +49,20 @@ jobs:
         with:
           path: LiquidGUI
 
-      - name: Check out LiquidRust on Windows with protected SSH key
+      - name: Check out Fluid-rs on Windows with protected SSH key
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          LIQUIDRUST_SSH_KEY: ${{ secrets.LIQUIDRUST_SSH_KEY }}
+          FLUID_RS_SSH_KEY: ${{ secrets.FLUID_RS_SSH_KEY }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $keyDirectory = Join-Path $env:RUNNER_TEMP ("liquidrust-ssh-" + [guid]::NewGuid())
+          $keyDirectory = Join-Path $env:RUNNER_TEMP ("fluid-rs-ssh-" + [guid]::NewGuid())
           $keyPath = Join-Path $keyDirectory 'id_ed25519'
           $knownHostsPath = Join-Path $keyDirectory 'known_hosts'
           $sshDirectory = Join-Path $env:WINDIR 'System32/OpenSSH'
           $sshPath = Join-Path $sshDirectory 'ssh.exe'
           if (-not (Test-Path -LiteralPath $sshPath)) {
-            throw 'Windows OpenSSH is required for the LiquidRust checkout'
+            throw 'Windows OpenSSH is required for the Fluid-rs checkout'
           }
           New-Item -ItemType Directory -Path $keyDirectory | Out-Null
           $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
@@ -80,7 +80,7 @@ jobs:
           $previousSshCommand = $env:GIT_SSH_COMMAND
           try {
             Set-Acl -LiteralPath $keyDirectory -AclObject $acl
-            [System.IO.File]::WriteAllText($keyPath, $env:LIQUIDRUST_SSH_KEY.Trim() + "`n")
+            [System.IO.File]::WriteAllText($keyPath, $env:FLUID_RS_SSH_KEY.Trim() + "`n")
             $fileAcl = [System.Security.AccessControl.FileSecurity]::new()
             $fileAcl.SetOwner($identity)
             $fileAcl.SetAccessRuleProtection($true, $false)
@@ -98,16 +98,16 @@ jobs:
             $knownHosts = ($metadata.ssh_keys | ForEach-Object { "github.com $_" }) -join "`n"
             [System.IO.File]::WriteAllText($knownHostsPath, $knownHosts + "`n")
             $env:GIT_SSH_COMMAND = ('"{0}" -i "{1}" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile={2}"' -f $sshPath, $keyPath, $knownHostsPath).Replace('\', '/')
-            $repository = Join-Path $env:GITHUB_WORKSPACE 'LiquidRust'
+            $repository = Join-Path $env:GITHUB_WORKSPACE 'Fluid-rs'
             git init $repository
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to initialize the LiquidRust checkout' }
-            git -C $repository fetch --no-tags --depth=1 git@github.com:jcardoso13/LiquidRust.git $env:LIQUIDRUST_REF
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to fetch the pinned LiquidRust commit' }
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to initialize the Fluid-rs checkout' }
+            git -C $repository fetch --no-tags --depth=1 git@github.com:jcardoso13/Fluid-rs.git $env:FLUID_RS_REF
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to fetch the pinned Fluid-rs commit' }
             git -C $repository checkout --detach FETCH_HEAD
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to check out the pinned LiquidRust commit' }
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to check out the pinned Fluid-rs commit' }
             $actualRef = git -C $repository rev-parse HEAD
-            if ($LASTEXITCODE -ne 0 -or $actualRef -ne $env:LIQUIDRUST_REF) {
-              throw 'LiquidRust checkout does not match the pinned commit'
+            if ($LASTEXITCODE -ne 0 -or $actualRef -ne $env:FLUID_RS_REF) {
+              throw 'Fluid-rs checkout does not match the pinned commit'
             }
           } finally {
             $env:GIT_SSH_COMMAND = $previousSshCommand
@@ -117,14 +117,14 @@ jobs:
             Remove-Item -LiteralPath $keyDirectory
           }
 
-      - name: Check out LiquidRust on Linux
+      - name: Check out Fluid-rs on Linux
         if: runner.os == 'Linux'
         uses: actions/checkout@v4
         with:
-          repository: jcardoso13/LiquidRust
-          ref: ${{ env.LIQUIDRUST_REF }}
-          path: LiquidRust
-          ssh-key: ${{ secrets.LIQUIDRUST_SSH_KEY }}
+          repository: jcardoso13/Fluid-rs
+          ref: ${{ env.FLUID_RS_REF }}
+          path: Fluid-rs
+          ssh-key: ${{ secrets.FLUID_RS_SSH_KEY }}
           persist-credentials: false
 
       - name: Set up Rust
@@ -169,9 +169,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config \
-            libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
-            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
-            libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev
+            libfontconfig1-dev libfreetype6-dev \
+            libxcb1-dev libxcb-xkb-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev
 
       - name: Test
         run: cargo test --locked

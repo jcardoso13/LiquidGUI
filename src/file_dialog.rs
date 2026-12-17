@@ -1,414 +1,708 @@
-//! A small in-app file browser used for every Open / Save action.
+//! Pure-Rust in-app Open / Save file browser dialog built with GPUI.
 //!
-//! Keeping the dialog inside the app (instead of a native one) means the GUI
-//! has no platform-specific dependencies and looks identical everywhere.
+//! Keeps file picking self-contained (zero portal/GTK/COM dependencies) with
+//! folder navigation, tilde expansion, quick search, extension/hidden filters,
+//! double-click confirm, and overwrite protection.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{self, Context, Frame, Id, Key, RichText, TextEdit};
+use gpui::{
+    AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, div, px,
+};
+use gpui_component::button::{Button, ButtonVariants as _};
+use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::scroll::ScrollableElement as _;
+use gpui_component::{Disableable as _, Icon, IconName, Sizable as _};
+use gpui_kit_assets::IconName as ExtraIcon;
 
-use crate::theme::Palette;
+use crate::theme::NttPalette;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DialogKind {
+    OpenTemplate,
+    OpenInput,
+    SaveTemplate,
+    SaveInput,
+    SaveOutput,
+}
+
+impl DialogKind {
+    pub fn is_save(self) -> bool {
+        matches!(
+            self,
+            Self::SaveTemplate | Self::SaveInput | Self::SaveOutput
+        )
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::OpenTemplate => "Open Liquid Template",
+            Self::OpenInput => "Open JSON Input",
+            Self::SaveTemplate => "Save Liquid Template",
+            Self::SaveInput => "Save JSON Input",
+            Self::SaveOutput => "Save Rendered Output",
+        }
+    }
+
+    pub fn extensions(self) -> &'static [&'static str] {
+        match self {
+            Self::OpenTemplate | Self::SaveTemplate => &["liquid", "html", "htm", "txt", "md"],
+            Self::OpenInput | Self::SaveInput => &["json"],
+            Self::SaveOutput => &["txt", "html", "md", "json", "csv", "xml"],
+        }
+    }
+
+    pub fn default_filename(self) -> &'static str {
+        match self {
+            Self::OpenTemplate | Self::SaveTemplate => "template.liquid",
+            Self::OpenInput | Self::SaveInput => "input.json",
+            Self::SaveOutput => "output.txt",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum FileDialogEvent {
+    Confirmed { kind: DialogKind, path: PathBuf },
+    Cancelled,
+}
 
 #[derive(Clone)]
-pub struct FileFilter {
-    pub name: String,
-    pub exts: Vec<String>,
-}
-
-impl FileFilter {
-    pub fn new(name: &str, exts: &[&str]) -> Self {
-        FileFilter {
-            name: name.to_string(),
-            exts: exts.iter().map(|e| e.to_string()).collect(),
-        }
-    }
-
-    pub fn matches(&self, path: &Path) -> bool {
-        if self.exts.is_empty() {
-            return true;
-        }
-        match path.extension().and_then(|e| e.to_str()) {
-            Some(ext) => self.exts.iter().any(|e| e.eq_ignore_ascii_case(ext)),
-            None => false,
-        }
-    }
-
-    pub fn label(&self) -> String {
-        if self.exts.is_empty() {
-            return "All files".to_string();
-        }
-        let exts: Vec<String> = self.exts.iter().map(|e| format!("*.{e}")).collect();
-        format!("{} ({})", self.name, exts.join(", "))
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum DialogMode {
-    Open,
-    Save,
-}
-
-pub enum DialogOutcome {
-    Pending,
-    Cancelled,
-    Accepted(PathBuf),
-}
-
-struct Entry {
+struct DirEntryRow {
     name: String,
     path: PathBuf,
     is_dir: bool,
+    size: u64,
 }
 
-pub struct FileDialog {
-    pub title: String,
-    mode: DialogMode,
+pub struct FileDialogView {
+    kind: DialogKind,
     dir: PathBuf,
-    dir_input: String,
-    name_input: String,
-    filter: FileFilter,
-    entries: Vec<Entry>,
-    entries_for: Option<PathBuf>,
+    entries: Vec<DirEntryRow>,
     selected: Option<PathBuf>,
+    filter_by_ext: bool,
     show_hidden: bool,
-    all_files: bool,
-    error: Option<String>,
     confirm_overwrite: bool,
-    focus_pending: bool,
-    pending_accept: Option<PathBuf>,
+    error: Option<String>,
+    dark: bool,
+    dir_input: Entity<InputState>,
+    filename_input: Entity<InputState>,
+    search_input: Entity<InputState>,
+    _subs: Vec<Subscription>,
 }
 
-impl FileDialog {
-    pub fn open(title: &str, filter: FileFilter) -> Self {
-        let mut dialog = FileDialog::new(title, DialogMode::Open, filter);
-        dialog.focus_pending = false;
-        dialog
-    }
+impl EventEmitter<FileDialogEvent> for FileDialogView {}
 
-    pub fn save(title: &str, filter: FileFilter, default_name: &str) -> Self {
-        let mut dialog = FileDialog::new(title, DialogMode::Save, filter);
-        dialog.name_input = default_name.to_string();
-        dialog.focus_pending = true;
-        dialog
-    }
-
-    fn new(title: &str, mode: DialogMode, filter: FileFilter) -> Self {
-        let dir = std::env::current_dir().unwrap_or_else(|_| home_dir());
-        FileDialog {
-            title: title.to_string(),
-            mode,
-            dir_input: dir.display().to_string(),
-            dir,
-            name_input: String::new(),
-            filter,
-            entries: Vec::new(),
-            entries_for: None,
-            selected: None,
-            show_hidden: false,
-            all_files: false,
-            error: None,
-            confirm_overwrite: false,
-            focus_pending: false,
-            pending_accept: None,
-        }
-    }
-
-    pub fn with_dir(mut self, dir: impl Into<PathBuf>) -> Self {
-        let dir = dir.into();
-        self.dir_input = dir.display().to_string();
-        self.dir = dir;
-        self
-    }
-
-    pub fn show(&mut self, ctx: &Context, pal: &Palette) -> DialogOutcome {
-        self.scan_if_needed();
-        if self.focus_pending {
-            self.focus_pending = false;
-            ctx.memory_mut(|m| m.request_focus(Id::new("file_dialog_name")));
-        }
-
-        let mut outcome = DialogOutcome::Pending;
-
-        let response = egui::Modal::new(Id::new("liquid_gui_file_dialog"))
-            .frame(
-                Frame::new()
-                    .fill(pal.panel)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .corner_radius(28.0)
-                    .inner_margin(egui::Margin::same(24))
-                    .shadow(egui::Shadow::NONE),
-            )
-            .show(ctx, |ui| {
-                ui.set_width(620.0);
-
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(&self.title).strong().size(17.0));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(self.filter.label()).small().color(pal.dim));
-                    });
-                });
-                ui.add_space(6.0);
-
-                // ---- navigation row -----------------------------------
-                ui.horizontal(|ui| {
-                    let up = ui
-                        .add_enabled(
-                            self.dir.parent().is_some(),
-                            egui::Button::new("↑ Up").min_size(egui::vec2(60.0, 0.0)),
-                        )
-                        .on_hover_text("Go to the parent folder");
-                    if up.clicked() {
-                        if let Some(parent) = self.dir.parent() {
-                            self.navigate(parent.to_path_buf());
-                        }
-                    }
-                    if ui.button("Home").clicked() {
-                        self.navigate(home_dir());
-                    }
-
-                    let response = ui.add(
-                        TextEdit::singleline(&mut self.dir_input)
-                            .font(egui::TextStyle::Monospace)
-                            .hint_text("type a folder path and press Enter"),
-                    );
-                    if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                        self.navigate(PathBuf::from(expand_tilde(&self.dir_input)));
-                    }
-                });
-                ui.add_space(4.0);
-
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.show_hidden, "Show hidden files");
-                    ui.checkbox(&mut self.all_files, "All files");
-                });
-                ui.add_space(4.0);
-
-                // ---- file list ----------------------------------------
-                egui::Frame::new()
-                    .fill(pal.editor_bg)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .corner_radius(12.0)
-                    .inner_margin(egui::Margin::same(8))
-                    .show(ui, |ui| {
-                        egui::ScrollArea::vertical()
-                            .id_salt("file_list")
-                            .max_height(300.0)
-                            .auto_shrink([false, false])
-                            .show(ui, |ui| {
-                                let mut open_dir: Option<PathBuf> = None;
-                                for entry in &self.entries {
-                                    let is_selected = self.selected.as_ref() == Some(&entry.path);
-                                    let text = if entry.is_dir {
-                                        RichText::new(format!("▸ {}", entry.name))
-                                            .color(pal.accent)
-                                            .strong()
-                                    } else {
-                                        RichText::new(format!("  {}", entry.name)).color(pal.text)
-                                    };
-                                    let response = ui.selectable_label(is_selected, text);
-                                    if response.clicked() {
-                                        self.selected = Some(entry.path.clone());
-                                        self.confirm_overwrite = false;
-                                        if self.mode == DialogMode::Save {
-                                            self.name_input = entry.name.clone();
-                                        }
-                                    }
-                                    if response.double_clicked() {
-                                        if entry.is_dir {
-                                            open_dir = Some(entry.path.clone());
-                                        } else {
-                                            outcome = DialogOutcome::Accepted(entry.path.clone());
-                                        }
-                                    }
-                                }
-                                if let Some(dir) = open_dir {
-                                    self.navigate(dir);
-                                }
-                                if self.entries.is_empty() {
-                                    ui.label(
-                                        RichText::new("(empty folder)").color(pal.faint).italics(),
-                                    );
-                                }
-                            });
-                    });
-
-                ui.add_space(6.0);
-
-                // ---- name field (save mode) ---------------------------
-                if self.mode == DialogMode::Save {
-                    ui.horizontal(|ui| {
-                        ui.label("File name:");
-                        let response = ui.add(
-                            TextEdit::singleline(&mut self.name_input)
-                                .id(Id::new("file_dialog_name"))
-                                .font(egui::TextStyle::Monospace)
-                                .hint_text("output-name.txt")
-                                .desired_width(f32::INFINITY),
-                        );
-                        if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                            self.try_accept();
-                        }
-                    });
-                    ui.add_space(4.0);
-                }
-
-                if let Some(error) = &self.error {
-                    ui.label(RichText::new(error).color(pal.error));
-                    ui.add_space(4.0);
-                }
-
-                if self.confirm_overwrite {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("File exists — overwrite it?").color(pal.warning));
-                        if ui.button("Yes, overwrite").clicked() {
-                            let path = self.current_target();
-                            outcome = DialogOutcome::Accepted(path);
-                        }
-                        if ui.button("Cancel").clicked() {
-                            self.confirm_overwrite = false;
-                        }
-                    });
-                    ui.add_space(4.0);
-                }
-
-                // ---- action row ---------------------------------------
-                ui.horizontal(|ui| {
-                    let accept_label = if self.mode == DialogMode::Save {
-                        "Save"
-                    } else {
-                        "Open"
-                    };
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new("Cancel").color(pal.accent))
-                                .fill(egui::Color32::TRANSPARENT)
-                                .stroke(egui::Stroke::NONE)
-                                .corner_radius(20.0)
-                                .min_size(egui::vec2(80.0, 40.0)),
-                        )
-                        .clicked()
-                    {
-                        outcome = DialogOutcome::Cancelled;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let accept = ui.add(
-                            egui::Button::new(
-                                RichText::new(accept_label).color(pal.on_accent).strong(),
-                            )
-                            .fill(pal.accent)
-                            .stroke(egui::Stroke::NONE)
-                            .corner_radius(20.0)
-                            .min_size(egui::vec2(90.0, 40.0)),
-                        );
-                        if accept.clicked() {
-                            self.try_accept();
-                        }
-                    });
-                });
-            });
-
-        // Acceptance wins; otherwise backdrop click / Escape cancels.
-        if let Some(path) = self.pending_accept.take() {
-            outcome = DialogOutcome::Accepted(path);
-        } else if matches!(outcome, DialogOutcome::Pending)
-            && (response.backdrop_response.clicked() || ctx.input(|i| i.key_pressed(Key::Escape)))
-        {
-            outcome = DialogOutcome::Cancelled;
-        }
-
-        outcome
-    }
-
-    fn try_accept(&mut self) {
-        self.error = None;
-        match self.mode {
-            DialogMode::Open => match &self.selected {
-                Some(path) if path.is_file() => {
-                    self.pending_accept = Some(path.clone());
-                }
-                Some(_) => {
-                    self.error = Some("Select a file, not a folder".to_string());
-                }
-                None => {
-                    self.error = Some("Select a file to open".to_string());
-                }
-            },
-            DialogMode::Save => {
-                let name = self.name_input.trim().to_string();
-                if name.is_empty() {
-                    self.error = Some("Enter a file name".to_string());
-                    return;
-                }
-                let path = self.dir.join(&name);
-                if path.is_dir() {
-                    self.error = Some("That is a folder".to_string());
-                    return;
-                }
-                if path.exists() && !self.confirm_overwrite {
-                    self.confirm_overwrite = true;
-                    return;
-                }
-                self.pending_accept = Some(path);
-            }
-        }
-    }
-
-    fn current_target(&self) -> PathBuf {
-        self.dir.join(self.name_input.trim())
-    }
-
-    fn navigate(&mut self, dir: PathBuf) {
-        self.dir = dir;
-        self.dir_input = self.dir.display().to_string();
-        self.selected = None;
-        self.error = None;
-        self.confirm_overwrite = false;
-        self.entries_for = None;
-    }
-
-    fn scan_if_needed(&mut self) {
-        if self.entries_for.as_ref() == Some(&self.dir) {
-            return;
-        }
-        self.entries_for = Some(self.dir.clone());
-        self.entries.clear();
-
-        let Ok(read_dir) = std::fs::read_dir(&self.dir) else {
-            self.error = Some(format!("Cannot read folder {}", self.dir.display()));
-            return;
+impl FileDialogView {
+    pub fn new(
+        kind: DialogKind,
+        initial_dir: PathBuf,
+        initial_name: Option<String>,
+        dark: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let dir = if initial_dir.is_dir() {
+            initial_dir
+        } else {
+            default_dir()
         };
 
-        let mut dirs = Vec::new();
-        let mut files = Vec::new();
-        for entry in read_dir.flatten() {
-            let name = entry.file_name().to_string_lossy().to_string();
+        let default_name = if kind.is_save() {
+            initial_name.unwrap_or_else(|| kind.default_filename().to_string())
+        } else {
+            initial_name.unwrap_or_default()
+        };
+
+        let dir_str = dir.display().to_string();
+        let dir_input = cx.new(|cx| {
+            let mut s = InputState::new(window, cx).placeholder("Folder path (Enter to navigate)");
+            s.set_value(dir_str, window, cx);
+            s
+        });
+
+        let filename_input = cx.new(|cx| {
+            let mut s = InputState::new(window, cx).placeholder("Filename...");
+            if !default_name.is_empty() {
+                s.set_value(default_name, window, cx);
+            }
+            s
+        });
+
+        let search_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Quick filter files in this folder...")
+        });
+
+        let mut subs = Vec::new();
+        subs.push(cx.subscribe_in(
+            &dir_input,
+            window,
+            |this, state, ev: &InputEvent, window, cx| {
+                if matches!(ev, InputEvent::PressEnter { .. }) {
+                    let typed = state.read(cx).value().to_string();
+                    let candidate = PathBuf::from(expand_tilde(typed.trim()));
+                    if candidate.is_dir() {
+                        this.navigate(candidate, window, cx);
+                    } else {
+                        this.error = Some(format!("Not a folder: {}", candidate.display()));
+                        cx.notify();
+                    }
+                }
+            },
+        ));
+        subs.push(cx.subscribe_in(
+            &filename_input,
+            window,
+            |this, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => this.confirm(false, window, cx),
+                InputEvent::Change => {
+                    this.error = None;
+                    this.confirm_overwrite = false;
+                    cx.notify();
+                }
+                _ => {}
+            },
+        ));
+        subs.push(cx.subscribe(&search_input, |_this, _, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                cx.notify();
+            }
+        }));
+
+        let mut view = Self {
+            kind,
+            dir,
+            entries: Vec::new(),
+            selected: None,
+            filter_by_ext: !kind.is_save(),
+            show_hidden: false,
+            confirm_overwrite: false,
+            error: None,
+            dark,
+            dir_input,
+            filename_input,
+            search_input,
+            _subs: subs,
+        };
+        view.refresh_entries();
+        view
+    }
+
+    fn refresh_entries(&mut self) {
+        self.entries.clear();
+        self.error = None;
+
+        let rd = match fs::read_dir(&self.dir) {
+            Ok(rd) => rd,
+            Err(err) => {
+                self.error = Some(format!("Cannot read folder: {err}"));
+                return;
+            }
+        };
+
+        let exts = self.kind.extensions();
+        for entry in rd.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
             if !self.show_hidden && name.starts_with('.') {
                 continue;
             }
-            let path = entry.path();
-            let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
-            if !is_dir && !self.all_files && !self.filter.matches(&path) {
-                continue;
+            let meta = entry.metadata().ok();
+            let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
+            if !is_dir && self.filter_by_ext {
+                let matches = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| exts.iter().any(|x| e.eq_ignore_ascii_case(x)))
+                    .unwrap_or(false);
+                if !matches {
+                    continue;
+                }
             }
-            let item = Entry { name, path, is_dir };
-            if is_dir {
-                dirs.push(item);
-            } else {
-                files.push(item);
-            }
+            let size = meta.map(|m| m.len()).unwrap_or(0);
+            self.entries.push(DirEntryRow {
+                name,
+                path,
+                is_dir,
+                size,
+            });
         }
-        let by_name = |a: &Entry, b: &Entry| a.name.to_lowercase().cmp(&b.name.to_lowercase());
-        dirs.sort_by(by_name);
-        files.sort_by(by_name);
-        self.entries = dirs;
-        self.entries.extend(files);
+
+        self.entries.sort_by(|a, b| {
+            b.is_dir
+                .cmp(&a.is_dir)
+                .then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()))
+        });
     }
+
+    fn navigate(&mut self, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        if dir.is_dir() {
+            self.dir = dir;
+            self.selected = None;
+            self.confirm_overwrite = false;
+            self.error = None;
+            let text = self.dir.display().to_string();
+            self.dir_input
+                .update(cx, |s, cx| s.set_value(text, window, cx));
+            self.search_input
+                .update(cx, |s, cx| s.set_value("", window, cx));
+            self.refresh_entries();
+            cx.notify();
+        }
+    }
+
+    fn go_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(parent) = self.dir.parent().map(Path::to_path_buf) {
+            self.navigate(parent, window, cx);
+        }
+    }
+
+    fn go_home(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.navigate(home_dir(), window, cx);
+    }
+
+    fn confirm(&mut self, force_overwrite: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let name = self.filename_input.read(cx).value().trim().to_string();
+        let path = if !name.is_empty() {
+            let expanded = PathBuf::from(expand_tilde(&name));
+            if expanded.is_absolute() {
+                expanded
+            } else {
+                self.dir.join(expanded)
+            }
+        } else if let Some(sel) = &self.selected {
+            sel.clone()
+        } else {
+            self.error = Some("Select a file or enter a filename.".into());
+            cx.notify();
+            return;
+        };
+
+        if path.is_dir() {
+            self.navigate(path, window, cx);
+            return;
+        }
+
+        if !self.kind.is_save() && !path.is_file() {
+            self.error = Some(format!("File does not exist: {}", path.display()));
+            cx.notify();
+            return;
+        }
+
+        if self.kind.is_save() && path.exists() && !force_overwrite && !self.confirm_overwrite {
+            self.confirm_overwrite = true;
+            cx.notify();
+            return;
+        }
+
+        cx.emit(FileDialogEvent::Confirmed {
+            kind: self.kind,
+            path,
+        });
+    }
+}
+
+impl Render for FileDialogView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let pal = NttPalette::for_mode(self.dark);
+        let query = self
+            .search_input
+            .read(cx)
+            .value()
+            .to_string()
+            .to_ascii_lowercase();
+
+        let visible: Vec<DirEntryRow> = self
+            .entries
+            .iter()
+            .filter(|e| query.is_empty() || e.name.to_ascii_lowercase().contains(&query))
+            .cloned()
+            .collect();
+
+        let ext_label = self
+            .kind
+            .extensions()
+            .iter()
+            .map(|e| format!(".{e}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        let confirm_label = if self.kind.is_save() {
+            "Save File"
+        } else {
+            "Open File"
+        };
+        let has_parent = self.dir.parent().is_some();
+
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(10.0))
+            // Folder navigation bar
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.0))
+                    .child(
+                        Button::new("fd-up")
+                            .ghost()
+                            .small()
+                            .icon(IconName::ArrowUp)
+                            .tooltip("Parent folder")
+                            .disabled(!has_parent)
+                            .on_click(cx.listener(|this, _, window, cx| this.go_up(window, cx))),
+                    )
+                    .child(
+                        Button::new("fd-home")
+                            .ghost()
+                            .small()
+                            .icon(ExtraIcon::House)
+                            .tooltip("Home folder")
+                            .on_click(cx.listener(|this, _, window, cx| this.go_home(window, cx))),
+                    )
+                    .child(div().flex_1().min_w_0().child(Input::new(&self.dir_input).small())),
+            )
+            // Quick filter + toggle pills
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(
+                        div().flex_1().child(
+                            Input::new(&self.search_input)
+                                .small()
+                                .prefix(Icon::new(IconName::Search).xsmall())
+                                .cleanable(true),
+                        ),
+                    )
+                    .child(
+                        div()
+                            .id("fd-filter-ext")
+                            .px(px(9.0))
+                            .py(px(4.0))
+                            .rounded(px(6.0))
+                            .text_xs()
+                            .cursor_pointer()
+                            .bg(if self.filter_by_ext {
+                                pal.accent_soft
+                            } else {
+                                pal.surface_elevated
+                            })
+                            .text_color(if self.filter_by_ext {
+                                pal.on_accent_soft
+                            } else {
+                                pal.text_muted
+                            })
+                            .border_1()
+                            .border_color(if self.filter_by_ext {
+                                pal.brand_blue
+                            } else {
+                                pal.border
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.filter_by_ext = !this.filter_by_ext;
+                                this.refresh_entries();
+                                cx.notify();
+                            }))
+                            .child(if self.filter_by_ext {
+                                ext_label
+                            } else {
+                                "All files".into()
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("fd-hidden")
+                            .px(px(9.0))
+                            .py(px(4.0))
+                            .rounded(px(6.0))
+                            .text_xs()
+                            .cursor_pointer()
+                            .bg(if self.show_hidden {
+                                pal.accent_soft
+                            } else {
+                                pal.surface_elevated
+                            })
+                            .text_color(if self.show_hidden {
+                                pal.on_accent_soft
+                            } else {
+                                pal.text_muted
+                            })
+                            .border_1()
+                            .border_color(if self.show_hidden {
+                                pal.brand_blue
+                            } else {
+                                pal.border
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_hidden = !this.show_hidden;
+                                this.refresh_entries();
+                                cx.notify();
+                            }))
+                            .child("Hidden"),
+                    ),
+            )
+            // File list
+            .child(
+                div()
+                    .id("fd-entries")
+                    .h(px(280.0))
+                    .rounded(px(8.0))
+                    .bg(pal.editor_bg)
+                    .border_1()
+                    .border_color(pal.border)
+                    .p(px(4.0))
+                    .overflow_y_scrollbar()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .children(if visible.is_empty() {
+                        vec![
+                            div()
+                                .py(px(32.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .text_xs()
+                                .text_color(pal.text_muted)
+                                .child("No matching files in this folder.")
+                                .into_any_element(),
+                        ]
+                    } else {
+                        visible
+                            .into_iter()
+                            .enumerate()
+                            .map(|(i, row)| {
+                                let is_selected = self.selected.as_ref() == Some(&row.path);
+                                let path_click = row.path.clone();
+                                let name_click = row.name.clone();
+                                let is_dir = row.is_dir;
+
+                                div()
+                                    .id(SharedString::from(format!("fd-row-{i}")))
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap(px(10.0))
+                                    .px(px(9.0))
+                                    .py(px(5.0))
+                                    .rounded(px(6.0))
+                                    .cursor_pointer()
+                                    .bg(if is_selected {
+                                        pal.accent_soft
+                                    } else {
+                                        gpui::transparent_black()
+                                    })
+                                    .hover(|s| {
+                                        s.bg(if is_selected {
+                                            pal.accent_soft
+                                        } else {
+                                            pal.surface_hover
+                                        })
+                                    })
+                                    .on_click(cx.listener(
+                                        move |this, ev: &gpui::ClickEvent, window, cx| {
+                                            this.confirm_overwrite = false;
+                                            if is_dir {
+                                                if ev.click_count() >= 2 {
+                                                    this.navigate(path_click.clone(), window, cx);
+                                                } else {
+                                                    this.selected = Some(path_click.clone());
+                                                    cx.notify();
+                                                }
+                                            } else {
+                                                this.selected = Some(path_click.clone());
+                                                this.filename_input.update(cx, |s, cx| {
+                                                    s.set_value(name_click.clone(), window, cx);
+                                                });
+                                                if ev.click_count() >= 2 {
+                                                    this.confirm(false, window, cx);
+                                                } else {
+                                                    cx.notify();
+                                                }
+                                            }
+                                        },
+                                    ))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(8.0))
+                                            .min_w_0()
+                                            .child(
+                                                Icon::new(if row.is_dir {
+                                                    IconName::Folder
+                                                } else {
+                                                    IconName::FileText
+                                                })
+                                                .small()
+                                                .text_color(if row.is_dir {
+                                                    pal.brand_amber_ink
+                                                } else {
+                                                    pal.brand_sky
+                                                }),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_sm()
+                                                    .text_color(if is_selected {
+                                                        pal.on_accent_soft
+                                                    } else {
+                                                        pal.text
+                                                    })
+                                                    .font_weight(if row.is_dir {
+                                                        gpui::FontWeight::MEDIUM
+                                                    } else {
+                                                        gpui::FontWeight::NORMAL
+                                                    })
+                                                    .overflow_hidden()
+                                                    .whitespace_nowrap()
+                                                    .child(row.name),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .font_family("monospace")
+                                            .text_color(pal.text_muted)
+                                            .flex_shrink_0()
+                                            .child(if row.is_dir {
+                                                "Folder".to_string()
+                                            } else {
+                                                human_size(row.size)
+                                            }),
+                                    )
+                                    .into_any_element()
+                            })
+                            .collect()
+                    }),
+            )
+            // Filename input
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(pal.text_secondary)
+                            .child("File:"),
+                    )
+                    .child(div().flex_1().child(Input::new(&self.filename_input).small())),
+            )
+            // Overwrite warning banner
+            .children(self.confirm_overwrite.then(|| {
+                div()
+                    .px(px(10.0))
+                    .py(px(7.0))
+                    .rounded(px(6.0))
+                    .bg(pal.warning_bg)
+                    .border_1()
+                    .border_color(pal.brand_amber)
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(gpui::FontWeight::MEDIUM)
+                            .text_color(pal.brand_amber_ink)
+                            .child("File already exists — overwrite it?"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(
+                                Button::new("fd-ow-cancel")
+                                    .ghost()
+                                    .xsmall()
+                                    .label("No")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.confirm_overwrite = false;
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new("fd-ow-yes")
+                                    .primary()
+                                    .xsmall()
+                                    .label("Yes, Overwrite")
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.confirm(true, window, cx);
+                                    })),
+                            ),
+                    )
+            }))
+            // Inline error banner
+            .children(self.error.clone().map(|err| {
+                div()
+                    .px(px(10.0))
+                    .py(px(6.0))
+                    .rounded(px(6.0))
+                    .bg(pal.error_bg)
+                    .border_1()
+                    .border_color(pal.error_border)
+                    .text_xs()
+                    .text_color(pal.on_error)
+                    .child(err)
+            }))
+            // Footer actions
+            .child(
+                div()
+                    .pt(px(2.0))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(pal.text_muted)
+                            .child("Double-click to enter folders or select files."),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.0))
+                            .child(
+                                Button::new("fd-cancel")
+                                    .ghost()
+                                    .label("Cancel")
+                                    .on_click(cx.listener(|_this, _, _, cx| {
+                                        cx.emit(FileDialogEvent::Cancelled);
+                                    })),
+                            )
+                            .child(
+                                Button::new("fd-confirm")
+                                    .primary()
+                                    .label(confirm_label)
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.confirm(false, window, cx);
+                                    })),
+                            ),
+                    ),
+            )
+    }
+}
+
+pub fn default_dir() -> PathBuf {
+    std::env::current_dir().unwrap_or_else(|_| home_dir())
 }
 
 fn home_dir() -> PathBuf {
     std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"))
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn expand_tilde(path: &str) -> String {
@@ -420,3 +714,16 @@ fn expand_tilde(path: &str) -> String {
     }
     path.to_string()
 }
+
+fn human_size(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if (bytes as f64) < MB {
+        format!("{:.1} KB", bytes as f64 / KB)
+    } else {
+        format!("{:.1} MB", bytes as f64 / MB)
+    }
+}
+

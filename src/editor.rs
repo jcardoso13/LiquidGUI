@@ -1,154 +1,64 @@
-//! The code editor widget used by the three main panes.
+//! GPUI code-editor construction and snippet/cursor utilities.
 
-use std::sync::Arc;
+use gpui::{App, AppContext as _, Entity, Window};
+use gpui_component::input::EditorState;
 
-use eframe::egui::{
-    self, text::LayoutJob, FontId, Galley, Id, TextBuffer, TextEdit, TextWrapMode, Ui,
-};
+use crate::highlight::{Lang, highlighter_factory};
 
-use crate::highlight::{highlight, Lang};
-use crate::theme::Palette;
-
-pub struct EditorInfo {
-    pub changed: bool,
-    /// Cursor position as a char index.
-    pub cursor: usize,
-    /// 1-based cursor line.
-    pub line: usize,
-    /// 1-based cursor column.
-    pub col: usize,
-    /// Number of chars in the buffer.
-    pub len: usize,
-}
-
-pub struct Editor<'a> {
-    pub id: Id,
-    pub text: &'a mut String,
-    pub lang: Lang,
-    pub pal: &'a Palette,
-    pub font: &'a FontId,
-    pub wrap: bool,
-    pub hint: &'a str,
-}
-
-impl Editor<'_> {
-    pub fn show(self, ui: &mut Ui) -> EditorInfo {
-        let Editor {
-            id,
-            text,
-            lang,
-            pal,
-            font,
-            wrap,
-            hint,
-        } = self;
-
-        let line_h = ui.fonts_mut(|f| f.row_height(font)) + ui.spacing().extra_text_line_spacing;
-        let avail_h = ui.available_size_before_wrap().y;
-        let rows = (((avail_h - 10.0) / line_h).floor() as usize).max(3);
-
-        ui.style_mut().wrap_mode = Some(if wrap {
-            TextWrapMode::Wrap
-        } else {
-            TextWrapMode::Extend
-        });
-
-        // In no-wrap mode long lines must extend the scroll area horizontally,
-        // so measure the unwrapped galley and give the text a min width.
-        let measured = if wrap {
-            None
-        } else {
-            let mut job = highlight(text, lang, pal, font);
-            job.wrap.max_width = f32::INFINITY;
-            Some(ui.fonts_mut(|f| f.layout_job(job)).rect.width() + 24.0)
-        };
-
-        let pal = pal.clone();
-        let font = font.clone();
-        let mut layouter =
-            move |ui: &Ui, string: &dyn TextBuffer, wrap_width: f32| -> Arc<Galley> {
-                let mut job: LayoutJob = highlight(string.as_str(), lang, &pal, &font);
-                job.wrap.max_width = if wrap { wrap_width } else { f32::INFINITY };
-                job.keep_trailing_whitespace = true;
-                ui.fonts_mut(|f| f.layout_job(job))
-            };
-
-        let scroll = if wrap {
-            egui::ScrollArea::vertical().id_salt(id)
-        } else {
-            egui::ScrollArea::both().id_salt(id)
-        };
-
-        let info = scroll
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                if let Some(width) = measured {
-                    ui.set_min_width(ui.available_width().max(width));
-                }
-                let out = TextEdit::multiline(&mut *text)
-                    .id(id)
-                    .code_editor()
-                    .desired_width(f32::INFINITY)
-                    .desired_rows(rows)
-                    .hint_text(hint)
-                    .frame(egui::Frame::NONE)
-                    .layouter(&mut layouter)
-                    .show(ui);
-
-                let (cursor, line, col) = match out.cursor_range {
-                    Some(range) => {
-                        let idx = range.primary.index.0;
-                        let (line, col) = line_col(text, idx);
-                        (idx, line, col)
-                    }
-                    None => (0, 1, 1),
-                };
-
-                EditorInfo {
-                    changed: out.response.response.changed(),
-                    cursor,
-                    line,
-                    col,
-                    len: text.chars().count(),
-                }
-            })
-            .inner;
-
-        info
-    }
-}
-
-/// 1-based line/column of a char index.
-pub fn line_col(text: &str, cursor: usize) -> (usize, usize) {
-    let mut line = 1;
-    let mut col = 1;
-    for (i, ch) in text.chars().enumerate() {
-        if i >= cursor {
-            break;
+/// Build a configured GPUI `EditorState` wired to LiquidGUI's custom syntax highlighter.
+pub fn new_code_editor(
+    lang: Lang,
+    initial_value: &str,
+    placeholder: &str,
+    wrap: bool,
+    readonly: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<EditorState> {
+    let initial = initial_value.to_string();
+    let placeholder = placeholder.to_string();
+    cx.new(|cx| {
+        let mut state = EditorState::new(window, cx)
+            .language(lang.as_str())
+            .line_number(true)
+            .folding(matches!(lang, Lang::Json | Lang::Liquid | Lang::Xml))
+            .soft_wrap(wrap)
+            .searchable(true)
+            .indent_with_tab(true)
+            .auto_close(lang == Lang::Json)
+            .placeholder(placeholder);
+        state.set_highlighter_factory(highlighter_factory(), cx);
+        state.set_value(initial, window, cx);
+        if readonly {
+            state.set_readonly(true, cx);
         }
-        if ch == '\n' {
-            line += 1;
-            col = 1;
-        } else {
-            col += 1;
-        }
-    }
-    (line, col)
+        state
+    })
 }
 
-/// Insert `snippet` at the cursor, returning the new caret char index.
-pub fn insert_snippet(
-    text: &mut String,
-    cursor: usize,
+/// Insert `snippet` at the editor's current byte cursor and place the caret
+/// `caret_offset_chars` characters after the insertion point.
+pub fn insert_snippet_in_editor(
+    editor: &Entity<EditorState>,
     snippet: &str,
-    caret_offset: usize,
-) -> usize {
-    let idx = cursor.min(text.chars().count());
-    let byte = text
-        .char_indices()
-        .nth(idx)
-        .map(|(b, _)| b)
-        .unwrap_or(text.len());
-    text.insert_str(byte, snippet);
-    idx + caret_offset
+    caret_offset_chars: usize,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let snippet = snippet.to_string();
+    editor.update(cx, |state, cx| {
+        let range = state.selected_range();
+        let insert_byte = range.start;
+        state.insert(snippet.clone(), window, cx);
+
+        let caret_bytes: usize = snippet
+            .chars()
+            .take(caret_offset_chars)
+            .map(char::len_utf8)
+            .sum();
+        let target = insert_byte + caret_bytes;
+        state.set_selected_range(target..target, cx);
+        state.focus(window, cx);
+    });
 }
+

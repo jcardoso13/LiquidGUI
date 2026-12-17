@@ -1,10 +1,10 @@
-//! The bridge to the `liquid-rust` engine: JSON input + Liquid template in,
+//! The bridge to the `fluid-rs` engine: JSON input + Liquid template in,
 //! rendered text (or a friendly error) out.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use liquid_rust::{
+use fluid_rs::{
     ErrorKind, FileSystemLoader, ParserOptions, Template, TemplateContext, TemplateOptions, Value,
 };
 
@@ -76,12 +76,15 @@ pub fn render(
     };
 
     // ---- template parse --------------------------------------------------
-    let parser_options = ParserOptions {
+    let mut parser_options = ParserOptions {
         allow_parentheses: settings.allow_parentheses,
         allow_liquid_tag: settings.allow_liquid_tag,
         allow_trailing_question_mark: settings.allow_trailing_question_mark,
         ..ParserOptions::default()
     };
+    if settings.extra_filters {
+        fluid_rs::extra_tags::register_tags(&mut parser_options);
+    }
     let template = match Template::parse_with(template_src, parser_options) {
         Ok(t) => t,
         Err(e) => {
@@ -97,22 +100,28 @@ pub fn render(
     };
 
     // ---- options + context ----------------------------------------------
-    let mut options = TemplateOptions::default();
-    options.strict_variables = settings.strict_variables;
-    options.strict_filters = settings.strict_filters;
-    options.max_steps = settings.max_steps;
-    options.allow_liquid_tag = settings.allow_liquid_tag;
-    options.allow_parentheses = settings.allow_parentheses;
+    let mut options = TemplateOptions {
+        strict_variables: settings.strict_variables,
+        strict_filters: settings.strict_filters,
+        max_steps: settings.max_steps,
+        allow_liquid_tag: settings.allow_liquid_tag,
+        allow_parentheses: settings.allow_parentheses,
+        relaxed_json_escaping: settings.extra_filters,
+        loader: Some(Box::new(FileSystemLoader {
+            root: include_root.unwrap_or_else(std::env::temp_dir),
+        })),
+        ..TemplateOptions::default()
+    };
     if settings.extra_filters {
         // CloudLiquid's `DataFilters` port: padleft, xml, format_date_time, …
-        liquid_rust::extra_filters::register_filters(&mut options);
+        fluid_rs::extra_filters::register_filters(&mut options);
     }
-    options.loader = Some(Box::new(FileSystemLoader {
-        root: include_root.unwrap_or_else(std::env::temp_dir),
-    }));
 
-    let value = liquid_rust::from_json(&json);
+    let value = fluid_rs::from_json(&json);
     let mut context = TemplateContext::new(&options);
+    // CloudLiquid / Logic Apps convention: expose the root JSON payload as
+    // `content` unless the JSON itself defines a top-level `content` key.
+    context.set("content", value.clone());
     if let Value::Dict(dict) = &value {
         for (key, item) in dict.iter() {
             context.set(key, item.clone());
@@ -251,5 +260,78 @@ mod tests {
             } = sample;
             assert!(!name.is_empty() && !description.is_empty());
         }
+    }
+
+    #[test]
+    fn all_bundled_samples_render_without_error() {
+        let settings = Settings::default();
+        let pretty = crate::output_format::OutputPrettyOptions::default();
+        for sample in std::iter::once(&WELCOME).chain(SAMPLES.iter()) {
+            let outcome = render(sample.template, sample.json, &settings, None);
+            assert!(
+                outcome.error.is_none(),
+                "sample {:?} failed to render: {}",
+                sample.name,
+                outcome
+                    .error
+                    .as_ref()
+                    .map(|e| e.message.as_str())
+                    .unwrap_or("")
+            );
+            assert!(
+                !outcome.output.trim().is_empty(),
+                "sample {:?} produced empty output",
+                sample.name
+            );
+            let formatted = crate::output_format::format_output(
+                &outcome.output,
+                sample.output_format,
+                &pretty,
+            );
+            assert!(
+                formatted.warning.is_none(),
+                "sample {:?} failed {:?} pretty formatting: {:?}",
+                sample.name,
+                sample.output_format,
+                formatted.warning
+            );
+        }
+    }
+
+    #[test]
+    fn salesforce_sample_transforms_create_and_update_records() {
+        let settings = Settings::default();
+        let sf = SAMPLES
+            .iter()
+            .find(|s| s.name.contains("Salesforce"))
+            .expect("Salesforce sample exists");
+        let outcome = render(sf.template, sf.json, &settings, None);
+        assert!(outcome.error.is_none(), "render error: {:?}", outcome.error.map(|e| e.message));
+        let parsed: serde_json::Value =
+            serde_json::from_str(&outcome.output).expect("output is valid JSON");
+        let creates = parsed["CreateOpportunity"]["records"]
+            .as_array()
+            .expect("CreateOpportunity.records array");
+        let updates = parsed["UpdateOpportunity"]["records"]
+            .as_array()
+            .expect("UpdateOpportunity.records array");
+        assert_eq!(creates.len(), 1);
+        assert_eq!(creates[0]["Owner"], "João Cardoso");
+        assert_eq!(updates.len(), 3);
+        assert_eq!(updates[0]["attributes"]["type"], "QuoteLine");
+        assert_eq!(updates[1]["attributes"]["type"], "Quote");
+        assert_eq!(updates[2]["attributes"]["type"], "Opportunity");
+    }
+
+    #[test]
+    fn content_alias_respects_explicit_content_key() {
+        let settings = Settings::default();
+        let unwrapped = render("{{ content.a }}", r#"{"a": 42}"#, &settings, None);
+        assert!(unwrapped.error.is_none());
+        assert_eq!(unwrapped.output, "42");
+
+        let explicit = render("{{ content.a }}", r#"{"content": {"a": 99}}"#, &settings, None);
+        assert!(explicit.error.is_none());
+        assert_eq!(explicit.output, "99");
     }
 }
