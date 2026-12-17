@@ -103,7 +103,7 @@ Build the `.deb`:
 then install it (needs sudo):
 
 ```shell
-sudo dpkg -i dist/liquid-gui_1.0.0-1_arm64.deb
+sudo dpkg -i dist/liquid-gui_1.0.1-1_arm64.deb
 ```
 
 After installation:
@@ -163,11 +163,11 @@ cargo test --locked
 ```
 
 Commit and push both `Cargo.toml` and `Cargo.lock` to the **LiquidGUI repository**
-before pushing a matching tag (for example, for version `1.0.0`):
+before pushing a matching tag (for example, for version `1.0.1`):
 
 ```shell
-git tag liquidgui-v1.0.0
-git push origin liquidgui-v1.0.0
+git tag liquidgui-v1.0.1
+git push origin liquidgui-v1.0.1
 ```
 
 Once both builds pass, the workflow creates a GitHub release with both packages
