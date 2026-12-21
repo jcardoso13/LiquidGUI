@@ -92,8 +92,8 @@
           </table>
         </div>
 
-        <h2>Extra Data Filters</h2>
-        <p>Enable the CloudLiquid <code>DataFilters</code> set — 22 additional data-manipulation filters:</p>
+        <h2>Extra Data Filters & Tags</h2>
+        <p>Enable the CloudLiquid <code>DataFilters</code> set — 22 additional data-manipulation filters — plus the <code>capture_json</code> and <code>capture_xml</code> block tags:</p>
         <div class="tag-list">
           <span class="tag">padleft</span>
           <span class="tag">padright</span>
@@ -108,11 +108,16 @@
           <span class="tag">format_date_time</span>
           <span class="tag">…and more</span>
         </div>
+        <p>Also enables these block tags:</p>
+        <div class="tag-list">
+          <span class="tag">{% capture_json %}</span>
+          <span class="tag">{% capture_xml %}</span>
+        </div>
 
         <div class="callout callout-warning">
           <div class="callout-icon">⚠️</div>
           <div class="callout-content">
-            <p>Extra filters are <strong>opt-in</strong> and disabled by default. Enable them only if your templates require CloudLiquid-specific behavior.</p>
+            <p>Extra filters and tags are <strong>opt-in</strong> and disabled by default. Enable them only if your templates require CloudLiquid-specific behavior.</p>
           </div>
         </div>
 

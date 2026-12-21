@@ -91,9 +91,12 @@
               <tr><td><code>{% raw %}</code></td><td>Unprocessed output</td><td><code>{% raw %}{{ x }}{% endraw %}</code></td></tr>
               <tr><td><code>{% increment %}</code></td><td>Counter (pre-increment echo)</td><td><code>{% increment counter %}</code></td></tr>
               <tr><td><code>{% decrement %}</code></td><td>Counter (post-decrement echo)</td><td><code>{% decrement counter %}</code></td></tr>
+              <tr><td><code>{% capture_json %}</code></td><td>Capture body as JSON object *</td><td><code>{% capture_json t %}{"a":1}{% endcapture_json %}</code></td></tr>
+              <tr><td><code>{% capture_xml %}</code></td><td>Capture body as XML *</td><td><code>{% capture_xml d %}<r><i>1</i></r>{% endcapture_xml %}</code></td></tr>
             </tbody>
           </table>
         </div>
+        <p class="text-small text-muted">* Requires <strong>Extra Data Filters & Tags</strong> enabled in Settings (<code>Ctrl+,</code>).</p>
 
         <h2>Filters by Category</h2>
 
