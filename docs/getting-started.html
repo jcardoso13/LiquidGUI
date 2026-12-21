@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Getting Started — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <h1>Getting Started</h1>
+        <p class="lead">Go from zero to rendering Liquid templates in minutes.</p>
+
+        <h2 id="launch">Launch LiquidGUI</h2>
+        <pre><code class="language-bash"># From source
+cargo run --release
+
+# Or with files pre-loaded
+liquid-gui template.liquid data.json
+
+# From application menu (after installation)
+# Search for "LiquidGUI" in your app launcher</code></pre>
+
+        <h2 id="first-template">Your First Template</h2>
+        <div class="steps">
+          <div class="step">
+            <h4>Enter JSON data</h4>
+            <p>In the <strong>Input JSON</strong> pane (left), enter or paste your data:</p>
+            <pre><code class="language-json">{
+  "customer": { "name": "ada" },
+  "orders": [1, 2, 3]
+}</code></pre>
+            <p>You'll see <code>✓ 2 top-level keys: customer, orders</code> in the pane header.</p>
+          </div>
+          <div class="step">
+            <h4>Write a Liquid template</h4>
+            <p>In the <strong>Template</strong> pane (center), write your Liquid:</p>
+            <pre><code class="language-liquid">Hello {{ customer.name | capitalize }}!
+You have {{ orders.size }} orders.</code></pre>
+          </div>
+          <div class="step">
+            <h4>See live output</h4>
+            <p>The <strong>Output</strong> pane (right) updates as you type:</p>
+            <pre><code class="language-text">Hello Ada!
+You have 3 orders.</code></pre>
+            <p>The header shows timing (<code>✓ 0.12 ms</code>) and size (<code>433 B</code>).</p>
+          </div>
+        </div>
+
+        <h2 id="json-mapping">How JSON Maps to Liquid</h2>
+        <p>Every top-level JSON key becomes a variable. The whole document is also exposed as <code>data</code>:</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>JSON</th><th>Liquid Access</th></tr></thead>
+            <tbody>
+              <tr><td><code>{"name": "ada"}</code></td><td><code>{{ name }}</code> or <code>{{ data.name }}</code></td></tr>
+              <tr><td><code>{"user": {"name": "ada"}}</code></td><td><code>{{ user.name }}</code> or <code>{{ data.user.name }}</code></td></tr>
+              <tr><td><code>{"items": [1,2,3]}</code></td><td><code>{{ items.size }}</code> or <code>{{ data.items.size }}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="layouts">Switching Layouts</h2>
+        <p>Press <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">L</span> to cycle through three layouts:</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-icon">📊</div>
+            <h3>Pipeline</h3>
+            <p>3-pane split: Input → Template → Output. Best for full workflow visibility.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📑</div>
+            <h3>Dual</h3>
+            <p>Editor + live output side-by-side. Best for focused template editing.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📄</div>
+            <h3>Tabs</h3>
+            <p>Single-pane with tab switching. Best for maximum editor space.</p>
+          </div>
+        </div>
+
+        <h2 id="import-examples">Import Examples</h2>
+        <p>Explore bundled examples via <strong>File ▸ Import Example</strong>:</p>
+        <div class="tag-list">
+          <span class="tag">Welcome Tour</span>
+          <span class="tag">Customer Orders</span>
+          <span class="tag">Invoice</span>
+          <span class="tag">HTML Email</span>
+          <span class="tag">CSV Export</span>
+          <span class="tag">XML Sitemap</span>
+          <span class="tag">JSON Transform</span>
+        </div>
+
+        <h2 id="keyboard-help">Open the Reference</h2>
+        <p>Press <span class="kbd">F1</span> to open the interactive Liquid reference. Search for tags, filters, or semantics, then click chips to insert syntax directly into your template.</p>
+
+        <h2 id="next-steps">Next Steps</h2>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-icon">✨</div>
+            <h3>Features</h3>
+            <p>Explore all editors, formats, and themes.</p>
+            <a href="features.html">Explore →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">⌨️</div>
+            <h3>Shortcuts</h3>
+            <p>Master the keyboard-driven workflow.</p>
+            <a href="keyboard-shortcuts.html">Explore →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">⚙️</div>
+            <h3>Settings</h3>
+            <p>Configure the engine and parser.</p>
+            <a href="settings.html">Explore →</a>
+          </div>
+        </div>
+
+        <nav class="page-nav">
+          <a href="index.html"><span class="nav-label">Previous</span><span class="nav-title">← Overview</span></a>
+          <a href="installation.html" class="next"><span class="nav-label">Next</span><span class="nav-title">Installation →</span></a>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>

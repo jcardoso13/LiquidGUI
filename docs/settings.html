@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <h1>Settings</h1>
+        <p class="lead">Configure the Liquid engine, parser options, and application preferences. Open with <span class="kbd">Ctrl</span>+<span class="kbd">,</span>.</p>
+
+        <h2>Engine Settings</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Setting</th><th>Description</th><th>Default</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Strict Variables</strong></td><td>Error on undefined variables instead of rendering empty</td><td>Off</td></tr>
+              <tr><td><strong>Strict Filters</strong></td><td>Error on unknown filters instead of ignoring</td><td>Off</td></tr>
+              <tr><td><strong>Execution Step Limit</strong></td><td>Maximum rendering steps (prevents infinite loops)</td><td>10,000</td></tr>
+              <tr><td><strong>Include/Render Root</strong></td><td>Custom folder for <code>{% include %}</code> / <code>{% render %}</code> resolution</td><td>Template's folder</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Parser Options</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Setting</th><th>Description</th><th>Default</th></tr></thead>
+            <tbody>
+              <tr><td><strong><code>{% liquid %}</code> Support</strong></td><td>Enable compact tag syntax</td><td>Off</td></tr>
+              <tr><td><strong>Parenthesized Expressions</strong></td><td>Enable <code>(expr)</code> grouping</td><td>Off</td></tr>
+              <tr><td><strong>Trailing Question Mark</strong></td><td>Allow <code>foo?</code> syntax</td><td>Off</td></tr>
+              <tr><td><strong>String Escape Sequences</strong></td><td>Allow <code>
+</code>, <code>	</code> in strings</td><td>Off</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Extra Data Filters</h2>
+        <p>Enable the CloudLiquid <code>DataFilters</code> set — 22 additional data-manipulation filters:</p>
+        <div class="tag-list">
+          <span class="tag">padleft</span>
+          <span class="tag">padright</span>
+          <span class="tag">secret</span>
+          <span class="tag">xml</span>
+          <span class="tag">json_no_brackets</span>
+          <span class="tag">datatype</span>
+          <span class="tag">create_object</span>
+          <span class="tag">create_list</span>
+          <span class="tag">add_to_list</span>
+          <span class="tag">coalesce</span>
+          <span class="tag">format_date_time</span>
+          <span class="tag">…and more</span>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-content">
+            <p>Extra filters are <strong>opt-in</strong> and disabled by default. Enable them only if your templates require CloudLiquid-specific behavior.</p>
+          </div>
+        </div>
+
+        <h2>Output Format Settings</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Setting</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Default Format</strong></td><td>TXT, CSV, JSON, or XML</td></tr>
+              <tr><td><strong>Indentation</strong></td><td>Spaces per indent level (JSON/XML)</td></tr>
+              <tr><td><strong>Sort JSON Keys</strong></td><td>Alphabetically sort object keys</td></tr>
+              <tr><td><strong>Collapse XML Empty Tags</strong></td><td><code>&lt;tag&gt;&lt;/tag&gt;</code> → <code>&lt;tag/&gt;</code></td></tr>
+              <tr><td><strong>CSV Delimiter</strong></td><td>Auto-detect or custom (comma, semicolon, tab, pipe)</td></tr>
+              <tr><td><strong>CSV Aligned Table</strong></td><td>Pad columns for aligned display</td></tr>
+              <tr><td><strong>TXT Blank-Line Cleanup</strong></td><td>Collapse multiple blank lines</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Persistence</h2>
+        <p>All settings are automatically saved to a JSON file and restored on restart. The session file location is platform-specific:</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Platform</th><th>Session File Location</th></tr></thead>
+            <tbody>
+              <tr><td>Linux</td><td><code>~/.config/liquid-gui/session.json</code></td></tr>
+              <tr><td>Windows</td><td><code>%APPDATA%\liquid-gui\session.json</code></td></tr>
+              <tr><td>macOS</td><td><code>~/Library/Application Support/liquid-gui/session.json</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="page-nav">
+          <a href="keyboard-shortcuts.html"><span class="nav-label">Previous</span><span class="nav-title">← Keyboard Shortcuts</span></a>
+          <a href="liquid-reference.html" class="next"><span class="nav-label">Next</span><span class="nav-title">Liquid Reference →</span></a>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>

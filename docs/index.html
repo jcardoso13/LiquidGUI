@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <section class="hero">
+          <div class="hero-icon">🖥️</div>
+          <h1>LiquidGUI</h1>
+          <p class="lead">The GPU-accelerated Liquid template workbench. Write, test, and debug templates with live rendering — powered by Fluid-rs.</p>
+          <div class="hero-badges">
+            <span class="badge badge-primary">v1.0.1</span>
+            <span class="badge badge-accent">MIT License</span>
+            <span class="badge badge-success">GPUI Powered</span>
+            <span class="badge badge-outline">Linux · Windows · macOS</span>
+          </div>
+          <div class="hero-actions">
+            <a href="getting-started.html" class="btn btn-primary">Get Started →</a>
+            <a href="features.html" class="btn btn-secondary">Features</a>
+            <a href="https://github.com/jcardoso13/LiquidGUI" class="btn btn-secondary">★ Star on GitHub</a>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <h2>What is LiquidGUI?</h2>
+        <p class="lead">A professional desktop workbench for the Liquid template language. Whether you're building Shopify themes, generating documents, or debugging template logic, LiquidGUI gives you a fast, visual, GPU-accelerated environment with live rendering as you type.</p>
+
+        <pre style="text-align:center; background: var(--color-bg-tertiary); padding: 24px; border-radius: var(--radius-lg); font-size: 0.8rem; line-height: 1.4;">
+┌──────────────────────────────────────────────────────────────────────┐
+│ ◉ LiquidGUI [STUDIO]  │  File  Edit  View  Help  │ [Pipeline|Dual|Tabs] ▶ │
+├──────────────────────┬───────────────────────┬───────────────────────┤
+│ 01 INPUT JSON        │ 02 LIQUID TEMPLATE    │ 03 RENDERED OUTPUT    │
+│ ✓ 3 top-level keys   │ untitled.liquid       │ ✓ 0.12 ms · 433 B     │
+├──────────────────────┼───────────────────────┼───────────────────────┤
+│ {                    │ Hello {{ user.name }} │ Hello Ada!            │
+│   "user": {          │ You have {{ orders.   │ You have 3 orders.    │
+│     "name": "ada"    │   size }} orders.     │                       │
+│   },                 │                       │                       │
+│   "orders": [1,2,3]  │                       │                       │
+│ }                    │                       │                       │
+├──────────────────────┴───────────────────────┴───────────────────────┤
+│ ● Ready · drop .json/.liquid   ● Live Render │ Wrap: On │ Ln 1, C1  │
+└──────────────────────────────────────────────────────────────────────┘</pre>
+
+        <h2>Why LiquidGUI?</h2>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon">⚡</div>
+            <div class="feature-content">
+              <h4>Live Rendering</h4>
+              <p>Output re-renders as you type (debounced). See results instantly.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🎨</div>
+            <div class="feature-content">
+              <h4>GPU Accelerated</h4>
+              <p>Built with GPUI — the same framework powering Zed editor. 60/120 FPS.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📐</div>
+            <div class="feature-content">
+              <h4>Three Layouts</h4>
+              <p>Pipeline, Dual, and Tabs layouts. Switch with Ctrl+Shift+L.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🔍</div>
+            <div class="feature-content">
+              <h4>Syntax Highlighting</h4>
+              <p>Pure-Rust highlighting for JSON, Liquid, HTML, and output formats.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📚</div>
+            <div class="feature-content">
+              <h4>Built-in Reference</h4>
+              <p>Searchable Liquid reference with click-to-insert chips. Press F1.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📤</div>
+            <div class="feature-content">
+              <h4>Multi-Format Output</h4>
+              <p>Render as TXT, CSV, JSON, or XML with pretty-print options.</p>
+            </div>
+          </div>
+        </div>
+
+        <h2>Powered by Fluid-rs</h2>
+        <p>LiquidGUI uses <a href="https://github.com/jcardoso13/Fluid-rs">Fluid-rs</a> — the most behaviorally-accurate Liquid engine for Rust — as its rendering engine. Every template you test in LiquidGUI behaves identically to production Fluid v3.0.1.</p>
+
+        <div class="callout callout-info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-content">
+            <p><strong>NTT DATA Inspired Design.</strong> LiquidGUI features two curated color palettes inspired by NTT DATA's visual identity: Deep Future (Dark) and Crisp Architecture (Light). Toggle with <code>Ctrl+Shift+T</code>.</p>
+          </div>
+        </div>
+
+        <h2>Documentation</h2>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-icon">🚀</div>
+            <h3>Getting Started</h3>
+            <p>Your first template, JSON input, and live rendering.</p>
+            <a href="getting-started.html">Read more →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">📦</div>
+            <h3>Installation</h3>
+            <p>Build from source, .deb packages, Arch Linux, and pre-built releases.</p>
+            <a href="installation.html">Read more →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">✨</div>
+            <h3>Features</h3>
+            <p>Deep-dive into editors, layouts, themes, and output formats.</p>
+            <a href="features.html">Read more →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">⌨️</div>
+            <h3>Keyboard Shortcuts</h3>
+            <p>Complete reference for all keyboard shortcuts.</p>
+            <a href="keyboard-shortcuts.html">Read more →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">⚙️</div>
+            <h3>Settings</h3>
+            <p>Engine configuration, parser options, and preferences.</p>
+            <a href="settings.html">Read more →</a>
+          </div>
+          <div class="card">
+            <div class="card-icon">📚</div>
+            <h3>Liquid Reference</h3>
+            <p>Complete Liquid language reference built into the app.</p>
+            <a href="liquid-reference.html">Read more →</a>
+          </div>
+        </div>
+
+        <nav class="page-nav">
+          <span></span>
+          <a href="getting-started.html" class="next"><span class="nav-label">Next</span><span class="nav-title">Getting Started →</span></a>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>

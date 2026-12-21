@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Features — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <h1>Features</h1>
+        <p class="lead">Deep-dive into everything LiquidGUI can do.</p>
+
+        <h2 id="editors">Professional Editors</h2>
+
+        <h3>JSON Input Editor</h3>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon">🎨</div>
+            <div class="feature-content">
+              <h4>Syntax Highlighting</h4>
+              <p>Pure-Rust highlighting — no external dependencies. Keys, strings, numbers, booleans, null.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📁</div>
+            <div class="feature-content">
+              <h4>Code Folding</h4>
+              <p>Collapse/expand objects and arrays with indent guides.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📊</div>
+            <div class="feature-content">
+              <h4>Live Telemetry</h4>
+              <p>See <code>✓ 3 top-level keys: page, customer, orders</code> in the header.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">✨</div>
+            <div class="feature-content">
+              <h4>Pretty-Print</h4>
+              <p>One-click formatting with <span class="kbd">Ctrl</span>+<span class="kbd">Space</span>.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>Liquid + HTML Template Editor</h3>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon">🏷️</div>
+            <div class="feature-content">
+              <h4>Liquid Syntax</h4>
+              <p>Highlighting for tags, output delimiters, filters, strings, numbers.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">💬</div>
+            <div class="feature-content">
+              <h4>Comment & Raw Blocks</h4>
+              <p>Proper handling of <code>{% comment %}</code> and <code>{% raw %}</code> blocks.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🌐</div>
+            <div class="feature-content">
+              <h4>Inline HTML</h4>
+              <p>Mixed Liquid + HTML highlighting in the same document.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📝</div>
+            <div class="feature-content">
+              <h4>Snippet Insertion</h4>
+              <p>Click chips in the reference panel to insert syntax.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>Output Pane</h3>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon">⚡</div>
+            <div class="feature-content">
+              <h4>Live Rendering</h4>
+              <p>Debounced re-rendering as you type. Timing and size telemetry.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📄</div>
+            <div class="feature-content">
+              <h4>Format Selection</h4>
+              <p>TXT, CSV, JSON, XML — with format-aware highlighting.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🔧</div>
+            <div class="feature-content">
+              <h4>Pretty-Print Options</h4>
+              <p>Indentation, key sorting, empty-tag collapsing, CSV alignment.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">⚠️</div>
+            <div class="feature-content">
+              <h4>Error Banners</h4>
+              <p>Inline error and format-warning banners with staged diagnostics.</p>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="output-formats">Output Formats</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Format</th><th>Highlighting</th><th>Pretty-Print Options</th></tr></thead>
+            <tbody>
+              <tr><td><strong>TXT</strong></td><td>Plain text</td><td>Blank-line cleanup</td></tr>
+              <tr><td><strong>CSV</strong></td><td>Delimiter detection</td><td>Aligned table view, custom delimiter</td></tr>
+              <tr><td><strong>JSON</strong></td><td>Full JSON highlighting</td><td>Indentation, key sorting</td></tr>
+              <tr><td><strong>XML</strong></td><td>Full XML highlighting</td><td>Indentation, empty-tag collapsing</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="themes">NTT DATA-Inspired Themes</h2>
+        <p>Two curated color palettes, toggle with <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">T</span>:</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-icon">🌙</div>
+            <h3>Deep Future (Dark)</h3>
+            <div class="tag-list">
+              <span class="tag" style="background: #070F26; color: #fff;">#070F26 Black Pearl</span>
+              <span class="tag" style="background: #0574BF; color: #fff;">#0574BF Future Blue</span>
+              <span class="tag" style="background: #38BDF8; color: #000;">#38BDF8 Sky</span>
+              <span class="tag" style="background: #FFC400; color: #000;">#FFC400 Amber</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-icon">☀️</div>
+            <h3>Crisp Architecture (Light)</h3>
+            <div class="tag-list">
+              <span class="tag" style="background: #F3F6FB; color: #000; border: 1px solid #ccc;">#F3F6FB Ice White</span>
+              <span class="tag" style="background: #FFFFFF; color: #000; border: 1px solid #ccc;">#FFFFFF Pure White</span>
+              <span class="tag" style="background: #070F26; color: #fff;">#070F26 Deep Navy</span>
+              <span class="tag" style="background: #0574BF; color: #fff;">#0574BF Future Blue</span>
+              <span class="tag" style="background: #FFC400; color: #000;">#FFC400 Amber</span>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="file-operations">File Operations</h2>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon">📂</div>
+            <div class="feature-content">
+              <h4>In-App File Browser</h4>
+              <p>Native Open/Save dialogs with <code>~/</code> expansion and overwrite confirmation.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🖱️</div>
+            <div class="feature-content">
+              <h4>Drag & Drop</h4>
+              <p>Drop <code>.json</code> or <code>.liquid</code> files onto the window.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🕘</div>
+            <div class="feature-content">
+              <h4>Recent Files</h4>
+              <p>Quick access to recently opened files.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">💻</div>
+            <div class="feature-content">
+              <h4>CLI Arguments</h4>
+              <p><code>liquid-gui template.liquid data.json</code> to open with files pre-loaded.</p>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="persistence">Persistent Sessions</h2>
+        <p>Everything is automatically saved to JSON and restored on restart:</p>
+        <div class="tag-list">
+          <span class="tag">Open documents</span>
+          <span class="tag">File paths</span>
+          <span class="tag">Recent files</span>
+          <span class="tag">Layout preference</span>
+          <span class="tag">Theme selection</span>
+          <span class="tag">Zoom level</span>
+          <span class="tag">Parser preferences</span>
+          <span class="tag">Engine settings</span>
+        </div>
+
+        <h2 id="reference-panel">Interactive Liquid Reference</h2>
+        <p>Press <span class="kbd">F1</span> to open the searchable reference:</p>
+        <ul>
+          <li>All Liquid tags with syntax and examples</li>
+          <li>Language semantics (truthiness, equality, scoping)</li>
+          <li>All <strong>68 built-in filters</strong> with descriptions</li>
+          <li>CloudLiquid extra filters (toggleable)</li>
+          <li><strong>Clickable chips</strong> that insert syntax directly into the editor</li>
+        </ul>
+
+        <nav class="page-nav">
+          <a href="installation.html"><span class="nav-label">Previous</span><span class="nav-title">← Installation</span></a>
+          <a href="keyboard-shortcuts.html" class="next"><span class="nav-label">Next</span><span class="nav-title">Keyboard Shortcuts →</span></a>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>

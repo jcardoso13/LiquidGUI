@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liquid Reference — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <h1>Liquid Reference</h1>
+        <p class="lead">Complete Liquid language reference as implemented by Fluid-rs. Press <span class="kbd">F1</span> in LiquidGUI for the interactive version with click-to-insert chips.</p>
+
+        <div class="callout callout-info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-content">
+            <p>For the complete language reference including all filters and behavioral parity notes, see the <a href="../../Fluid-rs/docs/language-reference.html">Fluid-rs Language Reference</a>.</p>
+          </div>
+        </div>
+
+        <h2>Tags Quick Reference</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Tag</th><th>Description</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td><code>{% assign %}</code></td><td>Assign a value</td><td><code>{% assign x = 5 %}</code></td></tr>
+              <tr><td><code>{% capture %}</code></td><td>Capture output</td><td><code>{% capture var %}...{% endcapture %}</code></td></tr>
+              <tr><td><code>{% if %}</code></td><td>Conditional</td><td><code>{% if x > 5 %}...{% endif %}</code></td></tr>
+              <tr><td><code>{% unless %}</code></td><td>Inverse conditional</td><td><code>{% unless x %}...{% endunless %}</code></td></tr>
+              <tr><td><code>{% case %}</code></td><td>Multi-way branch</td><td><code>{% case x %}{% when 1 %}...{% endcase %}</code></td></tr>
+              <tr><td><code>{% for %}</code></td><td>Loop</td><td><code>{% for item in items %}...{% endfor %}</code></td></tr>
+              <tr><td><code>{% tablerow %}</code></td><td>HTML table rows</td><td><code>{% tablerow item in items cols:3 %}...{% endtablerow %}</code></td></tr>
+              <tr><td><code>{% cycle %}</code></td><td>Cycle values</td><td><code>{% cycle 'odd', 'even' %}</code></td></tr>
+              <tr><td><code>{% include %}</code></td><td>Include template (shared scope)</td><td><code>{% include 'header' %}</code></td></tr>
+              <tr><td><code>{% render %}</code></td><td>Render template (isolated scope)</td><td><code>{% render 'card', title: x %}</code></td></tr>
+              <tr><td><code>{% comment %}</code></td><td>Block comment</td><td><code>{% comment %}...{% endcomment %}</code></td></tr>
+              <tr><td><code>{% raw %}</code></td><td>Unprocessed output</td><td><code>{% raw %}{{ x }}{% endraw %}</code></td></tr>
+              <tr><td><code>{% increment %}</code></td><td>Counter (pre-increment echo)</td><td><code>{% increment counter %}</code></td></tr>
+              <tr><td><code>{% decrement %}</code></td><td>Counter (post-decrement echo)</td><td><code>{% decrement counter %}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Filters by Category</h2>
+
+        <h3>String Filters</h3>
+        <div class="tag-list">
+          <span class="tag">append</span><span class="tag">capitalize</span><span class="tag">downcase</span><span class="tag">upcase</span>
+          <span class="tag">strip</span><span class="tag">lstrip</span><span class="tag">rstrip</span><span class="tag">strip_newlines</span>
+          <span class="tag">newline_to_br</span><span class="tag">replace</span><span class="tag">replace_first</span><span class="tag">remove</span>
+          <span class="tag">remove_first</span><span class="tag">split</span><span class="tag">truncate</span><span class="tag">truncatewords</span>
+          <span class="tag">escape</span><span class="tag">escape_once</span><span class="tag">url_encode</span><span class="tag">url_decode</span>
+          <span class="tag">slice</span><span class="tag">squish</span><span class="tag">prepend</span><span class="tag">h</span>
+        </div>
+
+        <h3>Array Filters</h3>
+        <div class="tag-list">
+          <span class="tag">join</span><span class="tag">first</span><span class="tag">last</span><span class="tag">size</span>
+          <span class="tag">reverse</span><span class="tag">sort</span><span class="tag">sort_natural</span><span class="tag">uniq</span>
+          <span class="tag">compact</span><span class="tag">concat</span><span class="tag">map</span><span class="tag">where</span>
+          <span class="tag">sum</span><span class="tag">find</span><span class="tag">find_index</span><span class="tag">reject</span>
+          <span class="tag">group_by</span><span class="tag">sample</span>
+        </div>
+
+        <h3>Math Filters</h3>
+        <div class="tag-list">
+          <span class="tag">abs</span><span class="tag">ceil</span><span class="tag">floor</span><span class="tag">round</span>
+          <span class="tag">divided_by</span><span class="tag">minus</span><span class="tag">plus</span><span class="tag">times</span>
+          <span class="tag">modulo</span><span class="tag">at_least</span><span class="tag">at_most</span><span class="tag">default</span>
+        </div>
+
+        <h3>Utility Filters</h3>
+        <div class="tag-list">
+          <span class="tag">date</span><span class="tag">json</span><span class="tag">inspect</span><span class="tag">size</span>
+          <span class="tag">md5</span><span class="tag">sha1</span><span class="tag">sha256</span><span class="tag">hmac_sha1</span>
+          <span class="tag">hmac_sha256</span><span class="tag">base64_encode</span><span class="tag">base64_decode</span>
+        </div>
+
+        <h2>Operators</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Operator</th><th>Description</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td><code>==</code></td><td>Equal</td><td><code>{% if a == b %}</code></td></tr>
+              <tr><td><code>!=</code></td><td>Not equal</td><td><code>{% if a != b %}</code></td></tr>
+              <tr><td><code>&gt;</code> <code>&lt;</code></td><td>Greater/less than</td><td><code>{% if a > b %}</code></td></tr>
+              <tr><td><code>&gt;=</code> <code>&lt;=</code></td><td>Greater/less or equal</td><td><code>{% if a >= b %}</code></td></tr>
+              <tr><td><code>contains</code></td><td>Membership</td><td><code>{% if str contains 'x' %}</code></td></tr>
+              <tr><td><code>and</code></td><td>Logical AND (right-to-left)</td><td><code>{% if a and b %}</code></td></tr>
+              <tr><td><code>or</code></td><td>Logical OR (right-to-left)</td><td><code>{% if a or b %}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Truthiness</h2>
+        <div class="callout callout-warning">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-content">
+            <p>Only <code>nil</code>, <code>undefined</code>, and <code>false</code> are falsy. <code>0</code>, <code>""</code>, <code>empty</code>, and <code>blank</code> are all <strong>truthy</strong> in Liquid.</p>
+          </div>
+        </div>
+
+        <h2>forloop Object</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Property</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>forloop.index</code></td><td>Current iteration (1-based)</td></tr>
+              <tr><td><code>forloop.index0</code></td><td>Current iteration (0-based)</td></tr>
+              <tr><td><code>forloop.rindex</code></td><td>Remaining iterations (1-based)</td></tr>
+              <tr><td><code>forloop.rindex0</code></td><td>Remaining iterations (0-based)</td></tr>
+              <tr><td><code>forloop.first</code></td><td>True on first iteration</td></tr>
+              <tr><td><code>forloop.last</code></td><td>True on last iteration</td></tr>
+              <tr><td><code>forloop.length</code></td><td>Total iterations</td></tr>
+              <tr><td><code>forloop.parentloop</code></td><td>Parent loop (nested loops)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="page-nav">
+          <a href="settings.html"><span class="nav-label">Previous</span><span class="nav-title">← Settings</span></a>
+          <span></span>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keyboard Shortcuts — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <h1>Keyboard Shortcuts</h1>
+        <p class="lead">Complete reference for all LiquidGUI keyboard shortcuts.</p>
+
+        <h2>File Operations</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">N</span></td><td>New template</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">O</span></td><td>Open template</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">O</span></td><td>Open input JSON</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">S</span></td><td>Save template</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">S</span></td><td>Save template as…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Editing</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Enter</span></td><td>Render now (force immediate render)</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Space</span></td><td>Format the JSON input (pretty-print)</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">C</span></td><td>Copy rendered output</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">F</span></td><td>Find / replace in focused editor</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Z</span></td><td>Undo in focused editor</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">Z</span></td><td>Redo in focused editor</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Pane Navigation</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">1</span></td><td>Focus Input JSON pane</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">2</span></td><td>Focus Template pane</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">3</span></td><td>Focus Output pane</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Tab</span></td><td>Next pane</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>View & Layout</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">L</span></td><td>Cycle workspace layout (Pipeline / Dual / Tabs)</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">T</span></td><td>Toggle NTT DATA Dark / Light theme</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">=</span></td><td>Zoom in</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">-</span></td><td>Zoom out</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">0</span></td><td>Reset zoom</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Panels & Dialogs</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="kbd">F1</span></td><td>Open interactive Liquid Reference</td></tr>
+              <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">,</span></td><td>Open Engine & Parser Settings</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-content">
+            <p><strong>Tip:</strong> The status bar shows the current cursor position (<code>Ln 1, C1</code>) and active pane. Use <span class="kbd">Ctrl</span>+<span class="kbd">1/2/3</span> to quickly jump between panes.</p>
+          </div>
+        </div>
+
+        <nav class="page-nav">
+          <a href="features.html"><span class="nav-label">Previous</span><span class="nav-title">← Features</span></a>
+          <a href="settings.html" class="next"><span class="nav-label">Next</span><span class="nav-title">Settings →</span></a>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>

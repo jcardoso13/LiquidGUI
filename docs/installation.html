@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Installation — LiquidGUI Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <script>hljs.highlightAll();</script>
+</head>
+<body>
+
+  <header class="docs-header">
+    <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+    <a href="index.html" class="logo"><span class="logo-icon">🖥️</span><span>LiquidGUI</span><span class="version-badge">v1.0</span></a>
+    <div class="header-spacer"></div>
+    <nav class="header-links">
+      <a href="getting-started.html">Getting Started</a>
+      <a href="features.html">Features</a>
+      <a href="keyboard-shortcuts.html">Shortcuts</a>
+      <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme">☀️</button>
+  </header>
+
+  <div class="docs-layout">
+
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Introduction</div>
+        <ul class="sidebar-nav">
+          <li><a href="index.html"><span class="nav-icon">🏠</span> Overview</a></li>
+          <li><a href="getting-started.html"><span class="nav-icon">🚀</span> Getting Started</a></li>
+          <li><a href="installation.html"><span class="nav-icon">📦</span> Installation</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">User Guide</div>
+        <ul class="sidebar-nav">
+          <li><a href="features.html"><span class="nav-icon">✨</span> Features</a></li>
+          <li><a href="keyboard-shortcuts.html"><span class="nav-icon">⌨️</span> Keyboard Shortcuts</a></li>
+          <li><a href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <ul class="sidebar-nav">
+          <li><a href="liquid-reference.html"><span class="nav-icon">📚</span> Liquid Reference</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Resources</div>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/jcardoso13/LiquidGUI"><span class="nav-icon">⭐</span> GitHub</a></li>
+          <li><a href="https://github.com/jcardoso13/Fluid-rs"><span class="nav-icon">💧</span> Fluid-rs Engine</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="docs-main">
+      <div class="docs-content">
+
+        <h1>Installation</h1>
+        <p class="lead">Install LiquidGUI from source, package managers, or pre-built releases.</p>
+
+        <h2 id="from-source">Build from Source</h2>
+        <h3>Prerequisites</h3>
+        <ul>
+          <li><strong>Rust 1.88+</strong> — <a href="https://rustup.rs/">install rustup</a></li>
+          <li><strong>Linux desktop headers</strong> (Linux only)</li>
+        </ul>
+
+        <h3>Linux Dependencies</h3>
+        <div class="tabs">
+          <div class="tab-list">
+            <button class="tab-btn active">Debian/Ubuntu</button>
+            <button class="tab-btn">Fedora</button>
+            <button class="tab-btn">Arch</button>
+          </div>
+          <div class="tab-panel active">
+            <pre><code class="language-bash">sudo apt install pkg-config libfontconfig1-dev libfreetype6-dev \
+  libxcb1-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libwayland-dev libvulkan-dev</code></pre>
+          </div>
+          <div class="tab-panel">
+            <pre><code class="language-bash">sudo dnf install pkgconf-pkg-config fontconfig-devel freetype-devel \
+  libxcb-devel libxkbcommon-devel libxkbcommon-x11-devel \
+  wayland-devel vulkan-loader-devel</code></pre>
+          </div>
+          <div class="tab-panel">
+            <pre><code class="language-bash">sudo pacman -S pkgconf fontconfig freetype2 libxcb libxkbcommon \
+  libxkbcommon-x11 wayland vulkan-icd-loader</code></pre>
+          </div>
+        </div>
+
+        <h3>Build & Run</h3>
+        <pre><code class="language-bash">git clone https://github.com/jcardoso13/LiquidGUI.git
+cd LiquidGUI
+
+# Development build
+cargo run --release
+
+# Or build and run the binary directly
+cargo build --release
+./target/release/liquid-gui [template.liquid] [input.json]</code></pre>
+
+        <h2 id="debian">Debian / Ubuntu (.deb)</h2>
+        <pre><code class="language-bash"># Build the package
+./packaging/build-deb.sh
+
+# Install (needs sudo)
+sudo dpkg -i dist/liquid-gui_1.0.1-1_amd64.deb
+# or for ARM64:
+sudo dpkg -i dist/liquid-gui_1.0.1-1_arm64.deb</code></pre>
+        <p>After installation:</p>
+        <ul>
+          <li><strong>Application menu</strong> — LiquidGUI entry with icon</li>
+          <li><strong>Terminal</strong> — <code>liquid-gui [template.liquid] [input.json]</code></li>
+          <li><strong>File association</strong> — opens with <code>%F</code> for template/JSON files</li>
+        </ul>
+
+        <h2 id="arch">Arch Linux (AUR)</h2>
+        <pre><code class="language-bash">cd packaging
+makepkg -si
+# or submit to the AUR as 'liquid-gui'</code></pre>
+
+        <h2 id="releases">Pre-built Releases</h2>
+        <p>Download from <a href="https://github.com/jcardoso13/LiquidGUI/releases">GitHub Releases</a>:</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Platform</th><th>Architecture</th><th>Package</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Windows</td><td>x64</td><td><code>.exe</code></td><td>Portable, no installer</td></tr>
+              <tr><td>Windows</td><td>ARM64</td><td><code>.exe</code></td><td>Portable, no installer</td></tr>
+              <tr><td>Linux</td><td>x64</td><td><code>.deb</code></td><td>Debian/Ubuntu</td></tr>
+              <tr><td>Linux</td><td>ARM64</td><td><code>.deb</code></td><td>Debian/Ubuntu ARM</td></tr>
+              <tr><td>Linux</td><td>ARM64</td><td><code>.pkg.tar.zst</code></td><td>Arch Linux (pacman -U)</td></tr>
+              <tr><td>Linux</td><td>ARM64</td><td><code>.AppImage</code></td><td>Run directly, no install</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="runtime-requirements">Runtime Requirements</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Platform</th><th>Graphics API</th></tr></thead>
+            <tbody>
+              <tr><td>Linux</td><td>Vulkan, Wayland, or X11</td></tr>
+              <tr><td>Windows</td><td>Direct3D 12</td></tr>
+              <tr><td>macOS</td><td>Metal</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="publishing">Publishing (Maintainers)</h2>
+        <p>Before each release:</p>
+        <pre><code class="language-bash"># Update version in Cargo.toml
+# Refresh lockfile
+cargo update --package liquid-gui --offline
+cargo test --locked
+
+# Commit and tag
+git add Cargo.toml Cargo.lock
+git commit -m "Bump version to X.Y.Z"
+git tag liquidgui-vX.Y.Z
+git push origin liquidgui-vX.Y.Z</code></pre>
+        <p>The release workflow builds for Windows (.exe) and Linux (.deb, .pkg.tar.zst, .AppImage) on both x64 and ARM64.</p>
+
+        <nav class="page-nav">
+          <a href="getting-started.html"><span class="nav-label">Previous</span><span class="nav-title">← Getting Started</span></a>
+          <a href="features.html" class="next"><span class="nav-label">Next</span><span class="nav-title">Features →</span></a>
+        </nav>
+        <footer class="docs-footer">
+          <p>LiquidGUI · MIT License · <a href="https://github.com/jcardoso13/LiquidGUI">GitHub</a> · Built with 💙 in Rust + GPUI</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <script src="js/main.js"></script>
+</body>
+</html>
