@@ -2,7 +2,7 @@
 # For Arch Linux / AUR (liquid-gui). Builds from the tagged release; the
 # fluid-rs engine is pulled from crates.io, so no sibling checkout is needed.
 pkgname=liquid-gui
-pkgver=1.0.1
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="GPU-accelerated desktop workbench for the Liquid template language (GPUI + fluid-rs)"
 arch=('x86_64' 'aarch64')

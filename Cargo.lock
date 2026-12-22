@@ -1553,9 +1553,9 @@ dependencies = [
 
 [[package]]
 name = "fluid-rs"
-version = "1.0.0"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f65f655d6eb83efd4b583cc9cc75fb4f996d015619027f4846ea24be2decffb"
+checksum = "0e49163c83da4fa216e167954d7215e25e81407ed2753a25efda2d3dbc07e4eb"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -3437,7 +3437,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "liquid-gui"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "fluid-rs",
  "gpui",
